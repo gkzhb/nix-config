@@ -1,6 +1,8 @@
 { pkgs, lib, ... }:
 
 let
+  picoclaw = pkgs.callPackage ../../../packages/picoclaw.nix { };
+
   # Keep system services' non-interactive PATH aligned with user tooling.
   servicePath = "PATH=/home/user/.local/share/pnpm/bin:/home/user/.local/bin:/home/user/.bun/bin:/home/user/go/bin:/home/user/scripts:/run/current-system/sw/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 in
@@ -13,9 +15,6 @@ in
     system-manager.allowAnyDistro = true;
     services.system-manager-gc.enable = true;
     nixpkgs.hostPlatform = "aarch64-linux";
-    # Explicitly accept libolm's known security risks for edge.picoclaw.
-    # The edge package set inherits this host-specific nixpkgs.config.
-    nixpkgs.config.permittedInsecurePackages = [ "olm-3.2.16" ];
 
     # AOCI-CODE is source-available under FSL-1.1-MIT.
     nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "aoci-code";
@@ -65,7 +64,6 @@ in
       gnumake
       mkcert
       git
-      clang
       ruff
       ty
       optnix
@@ -77,10 +75,10 @@ in
       nginx
 
       # ai
-      edge.picoclaw
+      picoclaw
       edge.tuios
       edge.pi-coding-agent
-      edge.deepseek-harness
+      # edge.deepseek-harness
     ];
 
     environment.variables = {
@@ -186,8 +184,7 @@ in
           };
         };
 
-        # Keep the existing runtime config and WeChat credentials outside the
-        # Nix store; onboarding and channel login update them in place.
+        # Runtime config and WeChat credentials stay outside the Nix store.
         picoclaw-gateway = {
           description = "PicoClaw gateway for user";
           wantedBy = [ "system-manager.target" ];
@@ -202,31 +199,31 @@ in
               "HOME=/home/user"
               servicePath
             ];
-            ExecStart = "${pkgs.edge.picoclaw}/bin/picoclaw gateway --host 127.0.0.1";
+            ExecStart = "${picoclaw}/bin/picoclaw gateway --host 127.0.0.1";
             Restart = "on-failure";
             RestartSec = "5s";
             UMask = "0077";
           };
         };
 
-        dsh-web = {
-          description = "DeepSeek Harness web service for user";
-          wantedBy = [ "system-manager.target" ];
-          wants = [ "network-online.target" ];
-          after = [ "network-online.target" ];
-          serviceConfig = {
-            User = "user";
-            Group = "user";
-            WorkingDirectory = "/home/user";
-            Environment = [
-              "HOME=/home/user"
-              servicePath
-            ];
-            ExecStart = "${pkgs.edge.deepseek-harness}/bin/dsh web --port 3080 --host 127.0.0.1 --trusted-host mido.h.gkzhb.top --no-open";
-            Restart = "on-failure";
-            RestartSec = "5s";
-          };
-        };
+        # dsh-web = {
+        #   description = "DeepSeek Harness web service for user";
+        #   wantedBy = [ "system-manager.target" ];
+        #   wants = [ "network-online.target" ];
+        #   after = [ "network-online.target" ];
+        #   serviceConfig = {
+        #     User = "user";
+        #     Group = "user";
+        #     WorkingDirectory = "/home/user";
+        #     Environment = [
+        #       "HOME=/home/user"
+        #       servicePath
+        #     ];
+        #     ExecStart = "${pkgs.edge.deepseek-harness}/bin/dsh web --port 3080 --host 127.0.0.1 --trusted-host mido.h.gkzhb.top --no-open";
+        #     Restart = "on-failure";
+        #     RestartSec = "5s";
+        #   };
+        # };
 
         # The declaratively managed configuration serves nginx's bundled
         # static site on port 80 and logs errors to journald. Keep nginx in
