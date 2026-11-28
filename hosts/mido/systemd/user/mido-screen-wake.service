@@ -1,0 +1,13 @@
+[Unit]
+Description=Wake the mido Phosh display with a volume button
+After=mobi.phosh.Shell.service
+PartOf=mobi.phosh.Shell.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I -B %h/.local/libexec/mido-screen-wake.py
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=mobi.phosh.Shell.target

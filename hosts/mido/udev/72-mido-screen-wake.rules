@@ -1,0 +1,3 @@
+# Grant active-seat access only to the built-in volume buttons, before 73-seat-late.rules.
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ENV{ID_PATH}=="platform-gpio-keys", ATTRS{name}=="gpio-keys", TAG+="uaccess"
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ENV{ID_PATH}=="platform-200f000.spmi-platform-200f000.spmi:pmic@0:pon@800:resin", ATTRS{name}=="pm8941_resin", TAG+="uaccess"
