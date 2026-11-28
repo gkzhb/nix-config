@@ -343,8 +343,15 @@
   # Kernel modesetting is required for a reliable Plasma Wayland session.
   services.xserver.videoDrivers = [ "nvidia" ];
 
-  # Enable the KDE Plasma Desktop Environment.
-  services.displayManager.sddm.enable = true;
+  # Start the physical Plasma Wayland session at boot for KRDP sharing.
+  services.displayManager = {
+    sddm.enable = true;
+    defaultSession = "plasma";
+    autoLogin = {
+      enable = true;
+      user = "zhb";
+    };
+  };
   services.desktopManager.plasma6.enable = true;
 
   # Configure keymap in X11
@@ -502,6 +509,11 @@
     # Trust these IPv4 source ranges for all inbound protocols and ports.
     # 100.64.0.0/24 covers only 100.64.0.x, not the full Tailscale /10 range.
     extraCommands = ''
+      # Insert the RDP rules ahead of the wider source-range exceptions below.
+      iptables -w -I nixos-fw 1 -p tcp --dport 3389 -j DROP
+      iptables -w -I nixos-fw 1 -i tailscale0 -s 100.64.0.0/10 -p tcp --dport 3389 -j nixos-fw-accept
+      iptables -w -I nixos-fw 1 -i wlp4s0 -s 192.168.3.0/24 -p tcp --dport 3389 -j nixos-fw-accept
+      iptables -w -I nixos-fw 1 -i lo -p tcp --dport 3389 -j nixos-fw-accept
       iptables -w -A nixos-fw -s 192.168.0.0/16 -j nixos-fw-accept
       iptables -w -A nixos-fw -s 100.64.0.0/24 -j nixos-fw-accept
     '';

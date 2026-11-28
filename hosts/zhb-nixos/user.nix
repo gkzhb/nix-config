@@ -1,5 +1,22 @@
-{ config, ... }:
+{ config, pkgs, ... }:
 
+let
+  prepareKrdpTls = pkgs.writeShellScript "prepare-krdp-tls" ''
+    set -eu
+    umask 077
+    cd "$STATE_DIRECTORY"
+    if [ -s server.crt ] && [ -s server.key ]; then
+      exit 0
+    fi
+
+    tmp=$(${pkgs.coreutils}/bin/mktemp -d .tls.XXXXXX)
+    trap '${pkgs.coreutils}/bin/rm -rf -- "$tmp"' EXIT
+    ${pkgs.openssl}/bin/openssl req -x509 -newkey rsa:2048 -noenc -days 3650 \
+      -subj /CN=zhb-nixos -addext subjectAltName=IP:127.0.0.1 \
+      -keyout "$tmp/server.key" -out "$tmp/server.crt"
+    ${pkgs.coreutils}/bin/mv -f -- "$tmp/server.key" "$tmp/server.crt" .
+  '';
+in
 {
   imports = [ ../../modules/home-manager/dotfiles.nix ];
 
@@ -26,6 +43,31 @@
       coc = null;
       "coc/ultisnips" = ".config/coc/ultisnips";
     };
+  };
+
+  # Use the system account via PAM: an SDDM autologin does not unlock KWallet.
+  xdg.configFile."krdpserverrc".text = ''
+    [General]
+    SystemUserEnabled=true
+  '';
+
+  systemd.user.services."app-org.kde.krdpserver" = {
+    Unit = {
+      Description = "Share the Plasma desktop over RDP";
+      After = [ "plasma-core.target" ];
+      PartOf = [ "plasma-workspace.target" ];
+    };
+    Service = {
+      Type = "exec";
+      # Generate a persistent, private TLS key outside the Nix store.
+      StateDirectory = "krdp";
+      StateDirectoryMode = "0700";
+      ExecStartPre = "${prepareKrdpTls}";
+      # Share the real outputs using KWin directly, without a portal prompt.
+      ExecStart = "${pkgs.kdePackages.krdp}/bin/krdpserver --address 0.0.0.0 --port 3389 --plasma --mode SharedAccess --certificate %S/krdp/server.crt --certificate-key %S/krdp/server.key";
+      Restart = "on-abnormal";
+    };
+    Install.WantedBy = [ "plasma-workspace.target" ];
   };
 
   programs.home-manager.enable = true;
