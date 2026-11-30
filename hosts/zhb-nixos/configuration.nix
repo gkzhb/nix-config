@@ -211,7 +211,7 @@
       listenAddress = "0.0.0.0";
       port = 8188;
       openFirewall = true;
-      dataDir = "/home/zhb/comfyui";
+      dataDir = "/data/comfyui";
       user = "zhb";
       group = "users";
       createUser = false;
