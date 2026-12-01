@@ -12,7 +12,7 @@
       enable = true;
       modelProfile = "byte";
       defaultProvider = "byte";
-      defaultModel = "gemini-4-neon-chat";
+      defaultModel = "gpt-6.1-sol";
       workerModel = "byte/ds-v4-flash";
       enabledModels = [
         "newapi/**"

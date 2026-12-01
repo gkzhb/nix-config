@@ -89,7 +89,7 @@ let
       home = devboxHome;
       profile = "byte";
       provider = "byte";
-      model = "gemini-4-neon-chat";
+      model = "gpt-6.1-sol";
       worker = "byte/ds-v4-flash";
       scope = [
         "newapi/**"
