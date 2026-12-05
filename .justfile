@@ -51,6 +51,10 @@ build-home user: (build-home-manager user)
 build-aoci-code:
     NIXPKGS_ALLOW_UNFREE=1 {{ quote(just_executable()) }} --justfile {{ quote(justfile()) }} build-package aoci-code --impure
 
+# Fast-forward nix-config, then sync its separate dotfiles checkout.
+pull: && update-dotfiles
+    git pull --ff-only --no-rebase
+
 # Clone the editable dotfiles checkout, or fast-forward its current branch.
 update-dotfiles:
     #!/bin/sh

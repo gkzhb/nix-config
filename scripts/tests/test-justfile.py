@@ -311,6 +311,27 @@ class JustfileTests(unittest.TestCase):
             with self.subTest(recipe=recipe):
                 self.assertEqual(self.run_recipe(recipe, success=False), [])
 
+    def test_pull_updates_nix_config_then_dotfiles(self):
+        pull = ["pull", "--ff-only", "--no-rebase"]
+        expected_dotfiles_commands = [
+            ["clone", "git@github.com:gkzhb/dotfiles.git", "dotfiles"],
+            ["-C", "dotfiles", *pull],
+        ]
+        for checkout_exists, command in enumerate(expected_dotfiles_commands):
+            with self.subTest(checkout_exists=bool(checkout_exists)):
+                if checkout_exists:
+                    (self.root / "dotfiles/.git").mkdir(parents=True)
+                calls = self.run_recipe("pull")
+                self.assertEqual(calls, [
+                    {"tool": "git", "args": args, "cwd": str(self.root), "unfree": None}
+                    for args in [pull, command]
+                ])
+
+    def test_pull_stops_if_nix_config_pull_fails(self):
+        self.env["ROUTING_EXIT_GIT"] = "42"
+        calls = self.run_recipe("pull", success=False)
+        self.assertEqual([call["args"] for call in calls], [["pull", "--ff-only", "--no-rebase"]])
+
     def test_dotfiles_clone_when_absent(self):
         self.assert_call(
             ["update-dotfiles"],
