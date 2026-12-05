@@ -6,10 +6,12 @@
       "https://cache.numtide.com"
       "https://comfyui.cachix.org"
       "https://nix-community.cachix.org"
+      "https://deepseek-harness-nix.cachix.org"
     ];
     extra-trusted-public-keys = [
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+      "deepseek-harness-nix.cachix.org-1:5NrkwLN9veNMhiINtU5ZeV4isXFhFsOwn6Ms7J1M+TA="
     ];
   };
   inputs = {
@@ -40,6 +42,8 @@
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
 
     llm-agents.url = "github:numtide/llm-agents.nix";
+
+    deepseek-harness.url = "github:moraxyc/deepseek-harness.nix";
 
     magpie-releases = {
       url = "github:yetone/magpie-releases";

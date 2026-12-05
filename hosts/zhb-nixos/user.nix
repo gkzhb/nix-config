@@ -1,6 +1,16 @@
-{ config, pkgs, ... }:
+{
+  config,
+  deepseek-harness,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
+  system = pkgs.stdenv.hostPlatform.system;
+  dsh = deepseek-harness.packages.${system}.dsh;
+  dshWeb = deepseek-harness.legacyPackages.${system}.presets.web;
+
   prepareKrdpTls = pkgs.writeShellScript "prepare-krdp-tls" ''
     set -eu
     umask 077
@@ -24,6 +34,7 @@ in
     username = "zhb";
     homeDirectory = "/home/zhb";
     stateVersion = "26.11";
+    packages = [ dsh ];
   };
 
   dotfiles = {
@@ -42,6 +53,22 @@ in
     configLinks = {
       coc = null;
       "coc/ultisnips" = ".config/coc/ultisnips";
+    };
+  };
+
+  systemd.user.services.dsh-web = {
+    Unit = {
+      Description = "DeepSeek Harness web service";
+      After = [ "network.target" ];
+    };
+    Install.WantedBy = [ "default.target" ];
+    Service = {
+      Type = "exec";
+      ExecStart = "${lib.getExe dshWeb} --profile nix-web --host 100.64.0.16 --port 3080 --no-open";
+      WorkingDirectory = "%h";
+      Restart = "on-failure";
+      RestartSec = "5s";
+      UMask = "0077";
     };
   };
 

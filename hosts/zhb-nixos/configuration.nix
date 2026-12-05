@@ -506,6 +506,7 @@
 
   networking.firewall = {
     enable = true;
+    interfaces.tailscale0.allowedTCPPorts = [ 3080 ];
     # Trust these IPv4 source ranges for all inbound protocols and ports.
     # 100.64.0.0/24 covers only 100.64.0.x, not the full Tailscale /10 range.
     extraCommands = ''
