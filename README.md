@@ -154,6 +154,28 @@ nix eval --accept-flake-config --impure --json --expr \
   'import ./scripts/tests/flake-output-shape.nix { flakeRef = toString ./.; }'
 ```
 
+## mido: PicoClaw and ZeroClaw
+
+Both packages come from the pinned `numtide/llm-agents.nix` input. The
+`picoclaw-gateway.service` still uses `~/.picoclaw/config.json`
+(`127.0.0.1:18790` on mido). Before switching PicoClaw from the previous
+Sipeed build to the Numtide-packaged fork, back up `~/.picoclaw` locally
+(including credentials and channel state). Do not commit the backup.
+
+The separate `zeroclaw.service` listens on `127.0.0.1:42617`. It starts only
+after `~/.zeroclaw/config.toml` exists. Use `zeroclaw quickstart` as `user`
+to set up a provider and an agent. Keep WeChat and Matrix on PicoClaw unless
+you configure independent channel accounts for ZeroClaw. Do not copy
+credentials into the flake or run `zeroclaw service install`: System Manager
+owns the unit.
+
+```bash
+just build-mido                         # installs both CLIs; switches PicoClaw
+zeroclaw quickstart                     # skip if ZeroClaw is configured already
+sudo systemctl start zeroclaw.service   # start after first-time setup
+systemctl is-active picoclaw-gateway.service zeroclaw.service
+```
+
 ## System Generation Garbage Collection
 
 `home-nixos` uses a weekly NixOS timer to retain five system generations and

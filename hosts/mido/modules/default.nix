@@ -1,7 +1,8 @@
 { pkgs, lib, ... }:
 
 let
-  picoclaw = pkgs.callPackage ../../../packages/picoclaw.nix { };
+  inherit (pkgs.llm-agents) picoclaw zeroclaw;
+  zeroclawConfigDir = "/home/user/.zeroclaw";
 
   # Keep system services' non-interactive PATH aligned with user tooling.
   servicePath = "PATH=/home/user/.local/share/pnpm/bin:/home/user/.local/bin:/home/user/.bun/bin:/home/user/go/bin:/home/user/scripts:/run/current-system/sw/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
@@ -76,6 +77,7 @@ in
 
       # ai
       picoclaw
+      zeroclaw
       edge.tuios
       edge.pi-coding-agent
       # edge.deepseek-harness
@@ -200,6 +202,29 @@ in
               servicePath
             ];
             ExecStart = "${picoclaw}/bin/picoclaw gateway --host 127.0.0.1";
+            Restart = "on-failure";
+            RestartSec = "5s";
+            UMask = "0077";
+          };
+        };
+
+        # Independent from PicoClaw: no shared config or channel credentials.
+        zeroclaw = {
+          description = "ZeroClaw daemon for user";
+          wantedBy = [ "system-manager.target" ];
+          wants = [ "network-online.target" ];
+          after = [ "network-online.target" ];
+          unitConfig.ConditionPathExists = "${zeroclawConfigDir}/config.toml";
+          serviceConfig = {
+            User = "user";
+            Group = "user";
+            WorkingDirectory = "/home/user";
+            Environment = [
+              "HOME=/home/user"
+              "ZEROCLAW_CONFIG_DIR=${zeroclawConfigDir}"
+              servicePath
+            ];
+            ExecStart = "${zeroclaw}/bin/zeroclaw daemon --host 127.0.0.1 --port 42617";
             Restart = "on-failure";
             RestartSec = "5s";
             UMask = "0077";
