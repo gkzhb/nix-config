@@ -679,7 +679,7 @@
       enable = true;
       extraDependencyGroups = [
         "anthropic"
-        "feishu"
+        # "feishu"
         "matrix"
       ];
       extraPythonPackages = with pkgs.python312Packages; [ aiohttp ];
@@ -689,7 +689,7 @@
         model = {
           default = "gpt-6.2-sol";
           provider = "custom:NewAPI";
-          context_length = 500000;
+          context_length = 800000;
         };
         custom_providers = [
           {
@@ -703,7 +703,7 @@
         group_sessions_per_user = false;
         platforms = {
           qqbot = {
-            enabled = true;
+            enabled = false;
             extra = {
               markdown_support = true;
               dm_policy = "open";
@@ -711,6 +711,7 @@
             };
           };
           feishu = {
+            enabled = false;
             extra = {
               default_group_policy = "admin_only";
               admins = [ "ou_17408acacef02572c681dc5043e98191" ];
@@ -736,31 +737,31 @@
         auxiliary = {
           vision = {
             provider = "custom:NewAPI";
-            model = "gpt-5.4";
+            model = "gpt-6.2-sol";
           };
           web_extract = {
             provider = "custom:NewAPI";
-            model = "MiniMax-M3";
+            model = "MiniMax-M4";
           };
           approval = {
             provider = "custom:NewAPI";
-            model = "MiniMax-M3";
+            model = "MiniMax-M4";
           };
           compression = {
             provider = "custom:NewAPI";
-            model = "MiniMax-M3";
+            model = "MiniMax-M4";
           };
           skills_hub = {
             provider = "custom:NewAPI";
-            model = "MiniMax-M3";
+            model = "MiniMax-M4";
           };
           mcp = {
             provider = "custom:NewAPI";
-            model = "MiniMax-M3";
+            model = "MiniMax-M4";
           };
           triage_specifier = {
             provider = "custom:NewAPI";
-            model = "MiniMax-M3";
+            model = "MiniMax-M4";
           };
         };
         dashboard = {
