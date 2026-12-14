@@ -9,7 +9,15 @@
 let
   system = pkgs.stdenv.hostPlatform.system;
   dsh = deepseek-harness.packages.${system}.dsh;
-  dshWeb = deepseek-harness.legacyPackages.${system}.presets.web;
+  # Seed nix-web only when absent; keep Settings edits and local pnpm patches.
+  dshWeb = dsh.override {
+    pname = "dsh-web";
+    defaultProfile = "nix-web";
+    profiles.web = {
+      bundles = [ deepseek-harness.legacyPackages.${system}.bundles.web-app ];
+      mode = "mutable";
+    };
+  };
 
   prepareKrdpTls = pkgs.writeShellScript "prepare-krdp-tls" ''
     set -eu
