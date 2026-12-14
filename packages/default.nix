@@ -1,6 +1,7 @@
 final: prev: {
   browseros-neo = final.callPackage ./browseros-neo.nix { };
   new-api = final.callPackage ./new-api.nix { };
+  itsaplan = final.callPackage ./itsaplan.nix { };
   aoci-code = final.callPackage ./aoci-code.nix { };
   knots = final.callPackage ./knots.nix { };
   cccc-cli = final.callPackage ./cccc-cli.nix { };

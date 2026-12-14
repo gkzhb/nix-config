@@ -49,6 +49,7 @@
   imports = [
     ../../modules/home-manager/dotfiles.nix
     ./user-systemd.nix
+    ./itsaplan.nix
     ./botmux-fonts.nix
   ];
 }

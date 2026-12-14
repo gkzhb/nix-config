@@ -125,6 +125,16 @@ test-cccc-timeout:
 test-magpie-service:
     nix eval --accept-flake-config --impure --json --file scripts/tests/test-magpie-service.nix
 
+# Build and activate only the native Itsaplan user units; no whole-system switch.
+deploy-itsaplan:
+    bash scripts/deploy-itsaplan.sh
+
+# Evaluate native application/database units without activation.
+test-itsaplan-service:
+    nix eval --accept-flake-config --impure --json --file scripts/tests/test-itsaplan-service.nix
+    python3 -B scripts/tests/test-itsaplan-postgres.py
+    python3 -B scripts/tests/test-deploy-itsaplan.py
+
 # Evaluate devbox-only Botmux font links; no activation or worker restart.
 test-botmux-fonts:
     nix eval --accept-flake-config --impure --json --file scripts/tests/test-botmux-fonts.nix

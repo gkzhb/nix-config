@@ -18,6 +18,7 @@ in
     ./certbot.nix
     ./dolt.nix
     ./uv.nix
+    ./itsaplan-secrets.nix
   ];
 
   config = {
