@@ -129,6 +129,10 @@ test-magpie-service:
 deploy-itsaplan:
     bash scripts/deploy-itsaplan.sh
 
+# Credentialed, read-only console STS probe on deployed devbox; no secret output.
+test-rustfs-console:
+    python3 -B scripts/tests/test-rustfs-console.py
+
 # Evaluate native application/database units without activation.
 test-itsaplan-service:
     nix eval --accept-flake-config --impure --json --file scripts/tests/test-itsaplan-service.nix

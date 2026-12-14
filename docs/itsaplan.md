@@ -53,7 +53,7 @@ systemctl --user disable --now itsaplan.target
 ## RustFS endpoints and independent services
 
 - S3 API: **https://s3.byte.gkzhb.top** → `127.0.0.1:19010`. Use path-style addressing (`forcePathStyle=true`, `s3_use_path_style=true`); bucket subdomains are not configured. Nginx preserves Host/URI and streams uploads for AWS SigV4. Unauthenticated root requests should be refused, not show a web page.
-- Admin console: **https://s3-admin.byte.gkzhb.top** → `127.0.0.1:19011`. The root redirects to RustFS's embedded `/rustfs/console/` UI prefix. Uses the existing encrypted RustFS access/secret credentials; no credentials were changed or written here.
+- Admin console: **https://s3-admin.byte.gkzhb.top** → `127.0.0.1:19011`. Only unsigned browser GET/HEAD of the root redirects to RustFS's embedded `/rustfs/console/` UI prefix. Signed ListBuckets GET/HEAD and presigned query requests are also API operations and pass through unchanged; redirecting these to `/rustfs/console/` invalidates their path signature and causes a post-login 403. Signed STS login POSTs to `/` must pass through unchanged; a 302 on POST changes it to GET and produces `SignatureDoesNotMatch: missing signed header: content-type`. Uses the existing encrypted RustFS access/secret credentials; no credentials were changed or written here.
 - Site: `hosts/devbox/nginx/rustfs.conf` → `/etc/nginx/conf.d/rustfs.conf`, sharing the existing wildcard certificate. Both domains require devbox network access.
 - Application keeps its internal `S3_ENDPOINT=http://127.0.0.1:19010`; database and attachment data paths are unchanged.
 
@@ -71,6 +71,12 @@ systemctl --user restart rustfs.service
 sudo install -m 0644 hosts/devbox/nginx/rustfs.conf /etc/nginx/conf.d/rustfs.conf
 sudo /usr/sbin/nginx -t && sudo systemctl reload nginx
 ```
+
+Post-login bucket-list fix verified (2026-12-14): anonymous navigation alone redirects; Authorization-signed and AWS presigned requests keep their URI. A real STS login followed by temporary-credential ListBuckets GET returned 200, as did permanent-key ListBuckets; invalid signatures still returned 403. All seven console regression cases and 21 command-routing tests passed with no service restart. This fixes the signed GET `/` → `/rustfs/console/` redirect that caused post-login signature 403.
+
+Console signature fix verified (2026-12-14): the same signed STS POST returned 200 both directly and through HTTPS after changing the root redirect to GET/HEAD only; previously the proxy returned 302 followed by the exact missing signed `content-type` error. The three console regression tests and 21 command-routing tests passed, as did S3/app probes. No service was restarted and credentials were not changed.
+
+Console login regression probe on deployed devbox: `just test-rustfs-console`. It reads the existing runtime keys locally, sends the same signed STS AssumeRole POST used for Key Login, and verifies returned temporary credentials without printing them. It also tests post-login temporary credentials listing buckets, signed GET routing, invalid-signature rejection, presigned query handling, browser root navigation and the login page; no user/account/data mutation is performed.
 
 Infrastructure/domain verification (2026-12-14): 25 Nix assertions and 9 Python tests passed. A real stop/start of `itsaplan.target` preserved PostgreSQL/RustFS PIDs and health; all infrastructure units are independently enabled with empty `PartOf`. Both TLS domains, HTTP redirects, console prefix/assets, anonymous S3 denial and AWS SigV4 signed HEAD of the existing attachment bucket passed. BrowserOS rendered the console login page; no credentialed console login was attempted. PostgreSQL/newapi/Magpie were not restarted, and the Nginx master PID stayed unchanged.
 
