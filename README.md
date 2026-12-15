@@ -154,6 +154,43 @@ nix eval --accept-flake-config --impure --json --expr \
   'import ./scripts/tests/flake-output-shape.nix { flakeRef = toString ./.; }'
 ```
 
+## zhb-nixos: PICO Connect over Wi-Fi
+
+Use a PICO headset that supports PICO Connect (not a Meta Quest). After
+`sudo just build-zhb`, launch `pico-connect-gui` from your desktop session.
+The GUI starts the streaming server; keep it open while streaming.
+
+1. In **Streaming → Host**, turn off **USB connection** and click **Apply and
+   restart**. Use the default TCP port `56137`.
+2. For VR, open the **SteamVR** page and click **Install** under **Install and
+   register driver**, then restart SteamVR if it was already running. If ALVR
+   is still registered, disable its add-on in SteamVR while using PICO.
+3. Put the PC and headset on the same local network (prefer 5 GHz or 6 GHz
+   Wi-Fi for the headset). In the headset's PICO Connect app, turn off
+   **Private Access** (same-account-only access), select `zhb-nixos (Linux)`,
+   and choose SteamVR or desktop streaming.
+
+The host's existing IPv4 LAN firewall exception covers TCP `56137` and UDP
+`5353`, `61375`, `61537`, and `61735`. No router port forwarding, USB rules,
+or KWin DP-VR patch are needed. If the host does not show up, check that the
+headset is not on a guest network with client isolation.
+
+## zhb-nixos: Measure headset-to-PC Wi-Fi speed
+
+Run `speed-test-rs` on the PC only while testing. Bind HTTP to the PC’s
+current LAN address, for example:
+
+```bash
+speed-test-rs --listen 192.168.3.164:8080 --no-history --no-presence
+```
+
+On the headset, open `http://192.168.3.164:8080` in its browser and press
+**Start**. If the PC’s IP changes, use the new IPv4 address from
+`ip -br -4 addr show wlp4s0`. **Download** measures PC → headset (the main
+video direction); compare it with **loaded latency** and jitter. WebRTC
+packet loss uses UDP `3478` and requires browser support. No extra firewall
+rules or router port forwarding are needed. Press Ctrl+C on the PC to stop.
+
 ## mido: PicoClaw and ZeroClaw
 
 Both packages come from the pinned `numtide/llm-agents.nix` input. The

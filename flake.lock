@@ -590,6 +590,26 @@
         "type": "github"
       }
     },
+    "pico-connect-linux": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797254644,
+        "narHash": "sha256-/FnDLZsYoKtPNtAk3ewjvEJSSMaCwUt3OOhZR9xTy0w=",
+        "owner": "xkeyC",
+        "repo": "pico-connect-linux",
+        "rev": "2b879c00f00664d967d30b567c2799fcf395f5f8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "xkeyC",
+        "repo": "pico-connect-linux",
+        "type": "github"
+      }
+    },
     "pre-commit-hooks-nix": {
       "inputs": {
         "flake-compat": [
@@ -684,6 +704,7 @@
         "nix-ld": "nix-ld",
         "nixpkgs": "nixpkgs_4",
         "nixpkgs-edge": "nixpkgs-edge",
+        "pico-connect-linux": "pico-connect-linux",
         "sops-nix": "sops-nix",
         "system-manager": "system-manager",
         "treefmt-nix": "treefmt-nix_2",

@@ -47,7 +47,7 @@ in
           inherit (pkgs) new-api;
         }
         // lib.optionalAttrs (system == "x86_64-linux") {
-          inherit (pkgs) browseros-neo itsaplan;
+          inherit (pkgs) browseros-neo itsaplan speed-test-rs;
           itsaplan-deployment =
             (import ./hosts/system.nix { inherit inputs; })
             .flake.systemConfigs.devbox.config.home-manager.users."zhanghaibin.zhb".itsaplan.deployment;

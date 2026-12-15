@@ -48,6 +48,7 @@ in
       modules = [
         nix-ld.nixosModules.nix-ld
         comfyui-nix.nixosModules.default
+        inputs.pico-connect-linux.nixosModules.default
         ../../hosts/zhb-nixos/configuration.nix
         (
           {

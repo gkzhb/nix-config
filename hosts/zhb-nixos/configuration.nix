@@ -148,6 +148,12 @@
       remotePlay.openFirewall = true;
       dedicatedServer.openFirewall = true;
     };
+    pico-connect-linux = {
+      enable = true;
+      # Wi-Fi only. The existing IPv4 LAN exception below already allows discovery and streaming.
+      openFirewall = false;
+      enableUdevRules = false; # hardware.uinput already covers desktop input.
+    };
   };
   services = {
     rustfs = {
@@ -450,6 +456,7 @@
     knots
     cccc-cli
     croc
+    speed-test-rs # on-demand browser speed test for the local network
 
     # AI
     edge.pi-coding-agent

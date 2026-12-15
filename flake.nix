@@ -30,6 +30,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    pico-connect-linux = {
+      url = "github:xkeyC/pico-connect-linux";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nix-ld.url = "github:Mic92/nix-ld";
     nix-ld.inputs.nixpkgs.follows = "nixpkgs";
 

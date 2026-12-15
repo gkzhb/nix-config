@@ -1,5 +1,6 @@
 final: prev: {
   browseros-neo = final.callPackage ./browseros-neo.nix { };
+  speed-test-rs = final.callPackage ./speed-test-rs.nix { };
   new-api = final.callPackage ./new-api.nix { };
   itsaplan = final.callPackage ./itsaplan.nix { };
   aoci-code = final.callPackage ./aoci-code.nix { };

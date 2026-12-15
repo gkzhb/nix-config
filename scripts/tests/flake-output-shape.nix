@@ -22,6 +22,7 @@ let
     "cccc-cli"
     "default"
     "knots"
+    "magpie-cli"
     "mmx-cli"
   ];
   shape = {
@@ -50,7 +51,19 @@ let
       map (system: {
         name = system;
         value = builtins.sort builtins.lessThan (
-          corePackages ++ [ "new-api" ] ++ (if system == "x86_64-linux" then [ "browseros-neo" ] else [ ])
+          corePackages
+          ++ [ "new-api" ]
+          ++ (
+            if system == "x86_64-linux" then
+              [
+                "browseros-neo"
+                "itsaplan"
+                "itsaplan-deployment"
+                "speed-test-rs"
+              ]
+            else
+              [ ]
+          )
         );
       }) packageSystems
     );
