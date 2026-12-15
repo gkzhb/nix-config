@@ -22,6 +22,7 @@
     television
     mosh
     edge.tuios
+    ncdu
 
     # devtools
     just
