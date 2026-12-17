@@ -11,7 +11,7 @@
       package = pkgs.nix;
       distributedBuilds = true;
       settings = {
-        builders = [ "ssh-ng://zg x86_64-linux" ];
+        builders = [ "ssh-ng://zhb-nixos x86_64-linux" ];
         max-jobs = 0;
         http-connections = 4;
         max-substitution-jobs = 4;
