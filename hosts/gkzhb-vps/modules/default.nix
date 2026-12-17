@@ -30,11 +30,31 @@
 
     users = {
       groups.nginx = { };
+      groups.zhb.gid = 1003;
 
       users.nginx = {
         isSystemUser = true;
         group = "nginx";
       };
+
+      # Provide identity metadata without taking over the host-managed account.
+      users.zhb = {
+        enable = false;
+        isNormalUser = true;
+        uid = 1002;
+        group = "zhb";
+        home = "/home/zhb";
+        createHome = false;
+      };
+    };
+
+    home-manager = {
+      useGlobalPkgs = true;
+      # Keep the existing ~/.nix-profile and Home Manager generation profile.
+      useUserPackages = false;
+      enableLegacyProfileManagement = true;
+      startAsUserService = false;
+      users.zhb = ../user.nix;
     };
 
     environment.systemPackages = with pkgs; [

@@ -5,8 +5,8 @@ This repository contains gkzhb's multi-host Nix configuration, organized with
 
 ## Overview
 
-The flake manages NixOS, nix-darwin, System Manager and standalone Home Manager
-configurations, alongside packages, development shells and checks.
+The flake manages NixOS, nix-darwin and System Manager configurations, including
+integrated Home Manager profiles, alongside packages, development shells and checks.
 
 ## Structure
 
@@ -26,7 +26,7 @@ configurations, alongside packages, development shells and checks.
 ```
 
 Host outputs remain top-level (`nixosConfigurations`, `systemConfigs`,
-`homeConfigurations`, `darwinConfigurations`); they are not generated once per
+`darwinConfigurations`); they are not generated once per
 platform. Shared development outputs use flake-parts `perSystem` for both Linux
 architectures and both macOS architectures. Exported packages retain the narrower
 matrix: `x86_64-linux`, `aarch64-linux`, `aarch64-darwin`. BrowserOS remains
@@ -67,27 +67,25 @@ Use a shared command with a configuration name from `flake.nix`:
 ```bash
 sudo just build-nixos home-nixos
 sudo just build-nixos zhb-nixos
-just build-system-manager devbox
-just build-system-manager gkzhb-vps
+just build-devbox
+just build-vps
 just build-system-manager mido
-just build-home-manager zhb
 just build-darwin gkzhb-MBP
 ```
 
 Despite the historical `build-*` names, these commands **build and activate**
 with `switch`. System Manager requests sudo itself; NixOS retains the existing
 caller-provided sudo behavior. All commands use this repository as the flake
-source, without requiring a symlink at `/etc/nixos`. Home Manager takes a
-`homeConfigurations` key (usually a user name), not a machine hostname. The
-devbox user's Home Manager configuration is integrated into its System Manager
-configuration, so use `just build-devbox` rather than a standalone Home Manager
-command. Darwin also updates its integrated Home Manager configuration.
+source, without requiring a symlink at `/etc/nixos`. Home Manager on `devbox`
+and `gkzhb-vps` is built and activated by System Manager. Use `just build-devbox`
+or `just build-vps`; the VPS no longer exposes a standalone `homeConfigurations.zhb`
+output. Darwin also updates its integrated Home Manager configuration.
 
-`just build-devbox` passes `zhanghaibin.zhb` to the shared System Manager
-recipe and checks `home-manager-zhanghaibin.zhb.service` after a successful switch. An inactive,
-failed or missing service makes the command fail and prints its status and the
-last 80 journal lines from the current boot. System Manager can otherwise report
-finished jobs even when Home Manager activation fails.
+The host shortcuts pass `zhanghaibin.zhb` or `zhb` to the shared System Manager
+recipe and check `home-manager-<user>.service` after a successful switch. An
+inactive, failed or missing service makes the command fail and prints its status
+and the last 80 journal lines from the current boot. System Manager can otherwise
+report finished jobs even when Home Manager activation fails.
 
 The read-only checker is reusable on any systemd host with system-level Home
 Manager units (not standalone Home Manager or nix-darwin):
@@ -102,9 +100,8 @@ sh scripts/check-home-manager.sh alice bob
 
 The checker examines `home-manager-<user>.service` for every supplied user; it
 does not start services or activate configurations. Missing journal permissions
-may limit diagnostics but never turn a failed check into success. Other System
-Manager commands without explicit users (including `build-system-manager devbox`)
-retain their existing switch-only behavior.
+may limit diagnostics but never turn a failed check into success. Calling the
+shared System Manager recipe without usernames skips this check, not activation.
 
 Flake commands explicitly accept this repository's `nixConfig` (including its
 substituters and trusted public keys) for each invocation. Review `flake.nix`
@@ -130,10 +127,13 @@ Existing shortcuts remain available and delegate to the shared commands:
 | `just build` (also the default recipe) | `just build-nixos home-nixos` |
 | `just build-zhb` | `just build-nixos zhb-nixos` |
 | `just build-devbox` | `just build-system-manager devbox zhanghaibin.zhb` |
-| `just build-vps` | `just build-system-manager gkzhb-vps` |
+| `just build-vps` | `just build-system-manager gkzhb-vps zhb` |
 | `just build-mido` | `just build-system-manager mido` |
 | `just build-home <user>` | `just build-home-manager <user>` |
 | `just build-darwin` | `just build-darwin gkzhb-MBP` |
+
+The standalone Home Manager recipes remain available for future
+`homeConfigurations` entries; this flake currently exports none.
 
 For packages or checks **without activation**, use
 `just build-package <target> [flags...]`, for example

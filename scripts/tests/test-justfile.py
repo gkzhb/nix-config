@@ -101,7 +101,7 @@ class JustfileTests(unittest.TestCase):
             (["build-zhb"], "nixos-rebuild", "zhb-nixos"),
             (["build-nixos", "other-nixos"], "nixos-rebuild", "other-nixos"),
             (["build-system-manager", "devbox"], "system-manager", "devbox"),
-            (["build-vps"], "system-manager", "gkzhb-vps"),
+            (["build-system-manager", "gkzhb-vps"], "system-manager", "gkzhb-vps"),
             (["build-mido"], "system-manager", "mido"),
             (
                 ["build-system-manager", "other-system"],
@@ -126,19 +126,23 @@ class JustfileTests(unittest.TestCase):
                     args.extend(["--option", "accept-flake-config", "true"])
                 self.assert_call(recipes, tool, args)
 
-    def test_devbox_checks_home_manager_after_switch(self):
-        for recipes in (["build-devbox"], ["build-system-manager", "devbox", "zhanghaibin.zhb"]):
-            with self.subTest(recipes=recipes):
-                calls = self.run_recipe(*recipes)
-                self.assertEqual([call["tool"] for call in calls], ["system-manager", "systemctl"])
-                self.assertEqual(calls[0]["args"], [
-                    "switch", "--flake", ".#devbox", "--sudo",
-                    "--nix-option", "accept-flake-config", "true",
-                ])
-                self.assertEqual(calls[1]["args"], [
-                    "is-active", "--quiet", "home-manager-zhanghaibin.zhb.service",
-                ])
-                self.assertTrue(all(call["cwd"] == str(self.root) for call in calls))
+    def test_integrated_hosts_check_home_manager_after_switch(self):
+        for shortcut, host, user in (
+            ("build-devbox", "devbox", "zhanghaibin.zhb"),
+            ("build-vps", "gkzhb-vps", "zhb"),
+        ):
+            for recipes in ([shortcut], ["build-system-manager", host, user]):
+                with self.subTest(recipes=recipes):
+                    calls = self.run_recipe(*recipes)
+                    self.assertEqual([call["tool"] for call in calls], ["system-manager", "systemctl"])
+                    self.assertEqual(calls[0]["args"], [
+                        "switch", "--flake", f".#{host}", "--sudo",
+                        "--nix-option", "accept-flake-config", "true",
+                    ])
+                    self.assertEqual(calls[1]["args"], [
+                        "is-active", "--quiet", f"home-manager-{user}.service",
+                    ])
+                    self.assertTrue(all(call["cwd"] == str(self.root) for call in calls))
 
     def test_home_manager_failure_prints_diagnostics_and_fails(self):
         self.env["ROUTING_EXIT_SYSTEMCTL"] = "3"
@@ -191,7 +195,7 @@ class JustfileTests(unittest.TestCase):
 
     def test_switch_failure_skips_home_manager_check(self):
         self.env["ROUTING_EXIT_SYSTEM_MANAGER"] = "42"
-        for recipes in (["build-devbox"], ["build-system-manager", "devbox", "zhanghaibin.zhb"]):
+        for recipes in (["build-devbox"], ["build-vps"], ["build-system-manager", "devbox", "zhanghaibin.zhb"]):
             with self.subTest(recipes=recipes):
                 calls = self.run_recipe(*recipes, success=False)
                 self.assertEqual([call["tool"] for call in calls], ["system-manager"])

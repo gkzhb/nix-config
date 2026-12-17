@@ -41,6 +41,8 @@ in
       overlays = [ edge-overlay ];
       modules = [
         sops-nix.nixosModules.sops
+        home-manager.nixosModules.home-manager
+        { home-manager.extraSpecialArgs = { inherit inputs; }; }
         ../../modules/system-manager/garbage-collection.nix
         ../../hosts/gkzhb-vps/modules/default.nix
         ../../hosts/gkzhb-vps/modules/systemd.nix

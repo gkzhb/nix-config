@@ -1,10 +1,10 @@
-# Magpie CLI gateway on devbox
+# Magpie CLI gateway on devbox and gkzhb-vps
 
 Magpie is installed declaratively from the official `github:yetone/magpie-releases` flake, pinned in `flake.lock` (initially CLI `0.1.4936`, release repository revision `24025d504160a9b7387cff0e763ca6f934680e8c`). Only the terminal-only `magpie-cli` package is installed; its executable is `magpie`. No GTK/WebKit desktop runtime or curl installer is needed.
 
 ## Service
 
-`hosts/devbox/user-systemd.nix` installs the CLI in Home Manager and defines `magpie.service` for `zhanghaibin.zhb`:
+Home Manager installs the CLI and defines `magpie.service` for `zhanghaibin.zhb` on devbox (`hosts/devbox/user-systemd.nix`) and for `zhb` on gkzhb-vps (`hosts/gkzhb-vps/user-systemd.nix`, activated with `just build-vps`):
 
 - Foreground command: `magpie serve`.
 - Gateway: `http://127.0.0.1:3425` (OpenAI API base: `/v1`). No LAN/public binding or web admin UI is enabled.
@@ -45,7 +45,21 @@ Use `magpie tui` or the CLI as this same user to manage providers in the shared 
 
 A gateway with no provider configured can be healthy but cannot answer model requests. After adding one, validate a small request with its actual `provider/model` ID. Inference and provider login were not exercised by the package/unit tests.
 
-For remote access, keep the service on loopback and use an SSH tunnel first. Before enabling a LAN listener or reverse proxy, configure gateway keys and TLS/access controls; loopback placeholder auth must not be assumed safe for remote clients.
+For remote access, keep the service on loopback. Direct loopback requests do not require a gateway key; forwarded requests must be treated as remote.
+
+## VPS HTTPS endpoint
+
+The host-managed vhost `hosts/gkzhb-vps/nginx/magpie.conf` serves `https://magpie.gkzhb.top/v1` using the existing wildcard certificate. It exposes only the specified model routes, not the UI or Magpie management routes. It overwrites client-supplied forwarding headers and disables response buffering for streaming.
+
+As `zhb`, set `"lan": true` in `~/.config/magpie/settings.json`, keeping `MAGPIE_ADDR=127.0.0.1:3425` in the service. Create per-client credentials with `magpie gateway-key add <name>` and store them privately. After restarting `magpie.service`, confirm port 3425 still listens only on loopback.
+
+```sh
+install -m 0644 hosts/gkzhb-vps/nginx/magpie.conf /etc/nginx/conf.d/magpie.conf
+sudo systemctl reload nginx  # the configured reload tests before signaling nginx
+curl -sS -o /dev/null -w '%{http_code}\n' https://magpie.gkzhb.top/v1/models
+```
+
+Expect `401` without a key or with an invalid key, and `200` for a valid key sent as `Authorization: Bearer <key>`. Never put real keys in the vhost or in this repository.
 
 ## Updates
 

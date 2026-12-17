@@ -5,7 +5,6 @@
     ./packages.nix
     ./hosts/nixos.nix
     ./hosts/system.nix
-    ./hosts/home.nix
     ./hosts/darwin.nix
   ];
 

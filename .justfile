@@ -41,7 +41,7 @@ build-zhb: (build-nixos "zhb-nixos")
 
 build-devbox: (build-system-manager "devbox" "zhanghaibin.zhb")
 
-build-vps: (build-system-manager "gkzhb-vps")
+build-vps: (build-system-manager "gkzhb-vps" "zhb")
 
 build-mido: (build-system-manager "mido")
 

@@ -29,7 +29,7 @@ let
     nixosConfigurations = names flake.nixosConfigurations;
     darwinConfigurations = names flake.darwinConfigurations;
     systemConfigs = names flake.systemConfigs;
-    homeConfigurations = names flake.homeConfigurations;
+    homeConfigurations = names (flake.homeConfigurations or { });
     packages = mapAttrs (_: names) flake.packages;
     checks = mapAttrs (_: names) flake.checks;
     devShells = mapAttrs (_: names) flake.devShells;
@@ -46,7 +46,7 @@ let
       "gkzhb-vps"
       "mido"
     ];
-    homeConfigurations = [ "zhb" ];
+    homeConfigurations = [ ];
     packages = builtins.listToAttrs (
       map (system: {
         name = system;

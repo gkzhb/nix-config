@@ -42,7 +42,7 @@ let
     value: expectedNames:
     checkHost value.config.nixpkgs.pkgs value.config.environment.systemPackages expectedNames;
   homeNixos = flake.nixosConfigurations.home-nixos;
-  devboxHome = flake.homeConfigurations."zhanghaibin.zhb";
+  devbox = flake.systemConfigs.devbox.config;
   darwin = flake.darwinConfigurations.gkzhb-MBP;
 in
 if section == "nixos" then
@@ -87,9 +87,10 @@ else if section == "darwin" then
   }
 else if section == "home" then
   let
-    exec = command devboxHome.config.systemd.user.services.dsh-web.Service.ExecStart;
+    user = devbox.home-manager.users."zhanghaibin.zhb";
+    exec = command user.systemd.user.services.dsh-web.Service.ExecStart;
   in
-  assert lib.hasPrefix "${devboxHome.pkgs.edge.deepseek-harness}/bin/dsh " exec;
+  assert lib.hasPrefix "${devbox.nixpkgs.pkgs.edge.deepseek-harness}/bin/dsh " exec;
   {
     dshExec = exec;
   }

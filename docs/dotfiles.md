@@ -153,7 +153,7 @@ fish -ic 'functions cfg; functions dv'
 
 ## zhb-nixos 首次迁移
 
-这台主机使用 `hosts/zhb-nixos/user.nix`，通过 NixOS 集成 Home Manager；不要使用指向 VPS 配置的 `just build-home zhb`。日常激活入口为：
+这台主机使用 `hosts/zhb-nixos/user.nix`，通过 NixOS 集成 Home Manager。日常激活入口为：
 
 ```sh
 sudo just build-zhb
