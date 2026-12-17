@@ -173,6 +173,22 @@ CoC 在本机只映射 `coc/ultisnips`，安装扩展及运行状态继续留在
 
 若要恢复旧方案，先从 NixOS 配置禁用本主机的 dotfiles 接入并重新激活，确认不再由 Home Manager 管理目标，再按清单逐一恢复对应备份；不要将归档直接解压覆盖仍被管理的链接，也不要仅回滚 NixOS generation 就认为所有 HOME 备份会自动还原。
 
+## gkzhb-vps（netgkzhb）首次迁移
+
+通过现有 System Manager 的 `home-manager-zhb.service` 接管，不另开 standalone Home Manager，沿用原有 profile 和 Magpie 用户服务。用旧 `~/.dotfiles` 本地克隆出 `~/nix-config/dotfiles/`，保留远端，再把各映射目标的在用版本合并进工作区；不要用远端副本覆盖本地修改。Neovim 的 lockfile、Yazi 插件和本机 Pi 扩展随目录链接保留，继续由 dotfiles 的现有忽略规则排除。
+
+Fish 按文件迁移，插件与本机片段留在原路径；CoC 只链接 `ultisnips`。Pi 的 `settings.json`、`models.json`、凭据和会话留在本机，不启用 profile 同步。VPS 现有 checkout 不含 `tvn.fish` 及其配套脚本，也没有 `hud-footer.json`，因此不映射它们。
+
+```sh
+just build-vps
+systemctl status home-manager-zhb.service
+systemctl --user is-active magpie.service
+realpath ~/.config/nvim ~/.config/coc/ultisnips ~/.pi/agent/extensions
+fish -ic 'functions cfg; functions dv'
+```
+
+`*.before-home-manager` 是激活时在原路径旁保留的文件和目录备份。不要将备份覆盖到仍由 Home Manager 管理的链接上；如需恢复，先禁用该主机的 dotfiles 接入并重新激活，再恢复原文件。旧 `~/.dotfiles` 暂留作恢复，不再用它直接提交 HOME 的内容。
+
 ## 日常维护与验证
 
 已有映射中的配置内容可以直接在工作区或软件配置路径编辑，无需 Nix rebuild；软件是否需要 reload/restart 取决于其自身。新增映射或改变工作区路径后，需要重新激活。
@@ -186,4 +202,5 @@ git -C dotfiles diff
 
 ```sh
 nix eval --accept-flake-config --impure --json --file scripts/tests/test-dotfiles.nix
+nix eval --accept-flake-config --impure --json --file scripts/tests/test-vps-dotfiles.nix
 ```

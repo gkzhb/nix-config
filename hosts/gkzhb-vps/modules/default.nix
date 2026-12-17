@@ -54,6 +54,8 @@
       useUserPackages = false;
       enableLegacyProfileManagement = true;
       startAsUserService = false;
+      # Preserve existing dotfiles on the first activation.
+      backupFileExtension = "before-home-manager";
       users.zhb = ../user.nix;
     };
 
