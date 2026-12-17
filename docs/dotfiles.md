@@ -115,9 +115,16 @@ dotfiles.pi = {
 
 ## Fish worktree 导航
 
-- `tv-worktree`：用 Television 选择当前仓库 worktree，只改变当前 shell 目录。
-- `tvn [仓库目录]`：默认当前仓库，用同一 picker 选择已有 worktree；按完整路径复用 tuios session，没有则创建。在 tuios 内切换客户端，在外部 attach，不改变当前 shell 目录，不创建/删除 Git worktree。
-- `tvn.fish` 逐文件映射；辅助脚本随 `tuios` 整目录映射。新增映射需激活，临时使用可 `source dotfiles/.config/fish/functions/tvn.fish`（已有 Television/tuios 目录映射时）。
+| 长名称 | 快速别名 | 作用 |
+| --- | --- | --- |
+| `worktree-cd` | `wtc` | 用 Television 选择当前仓库 worktree，只改变当前 shell 目录 |
+| `worktree-session [仓库目录]` | `wts [仓库目录]` | 选择已有 worktree，复用或创建对应的 tuios session |
+
+记忆方式：`wt` = worktree，`c` = cd，`s` = session。
+
+- 长名称是真实函数，分别定义在 `functions/worktree-cd.fish` 和 `functions/worktree-session.fish`；`conf.d/z-aliases.fish` 仅定义 `wtc`、`wts` 短别名，不保留 `tv-worktree`、`tvn`、`tvw` 兼容入口。
+- `worktree-session` 默认当前仓库，也可指定仓库目录；按完整路径复用 tuios session，没有则创建。在 tuios 内切换客户端，在外部 attach，不改变当前 shell 目录，不创建/删除 Git worktree。`ta` 不变。
+- 两个函数逐文件映射，重命名后需构建并激活 Home Manager 配置更新链接，再新开 fish 使用；辅助脚本随 `tuios` 整目录映射。激活前可临时 `source dotfiles/.config/fish/functions/worktree-cd.fish`、`source dotfiles/.config/fish/functions/worktree-session.fish` 和 `source dotfiles/.config/fish/conf.d/z-aliases.fish`（从 Nix 仓库根目录执行）。Home Manager 不管理本机单独创建的 `tvw.fish`，如仍存在需自行清理。
 
 完整语义与隔离测试见 `dotfiles/.config/tuios/worktree-session.md`。
 

@@ -153,23 +153,44 @@ let
       darwin.config.xdg.configFile."fish/config.fish".source != null
       && !(links.configLinks ? "fish/config.fish");
     fishFileLinked = links.configLinks."fish/conf.d/common.fish" == ".config/fish/conf.d/common.fish";
-    fishWorktreeFunction =
-      links.configLinks."fish/functions/tv-worktree.fish" == ".config/fish/functions/tv-worktree.fish";
-    fishTvnFunction =
+    fishWorktreeFunctions =
       lib.all
         (
           home:
-          home.dotfiles.configLinks."fish/functions/tvn.fish" == ".config/fish/functions/tvn.fish"
+          lib.all
+            (
+              name:
+              home.dotfiles.configLinks."fish/functions/${name}.fish" == ".config/fish/functions/${name}.fish"
+              &&
+                lib.hasInfix "${home.dotfiles.root}/.config/fish/functions/${name}.fish"
+                  home.xdg.configFile."fish/functions/${name}.fish".source.buildCommand
+              && !home.xdg.configFile."fish/functions/${name}.fish".force
+              && !home.xdg.configFile."fish/functions/${name}.fish".recursive
+            )
+            [
+              "worktree-cd"
+              "worktree-session"
+            ]
           &&
-            lib.hasInfix "${home.dotfiles.root}/.config/fish/functions/tvn.fish"
-              home.xdg.configFile."fish/functions/tvn.fish".source.buildCommand
-          && !home.xdg.configFile."fish/functions/tvn.fish".force
-          && !home.xdg.configFile."fish/functions/tvn.fish".recursive
+            lib.all
+              (
+                name:
+                !(home.dotfiles.configLinks ? "fish/functions/${name}.fish")
+                && !(home.xdg.configFile ? "fish/functions/${name}.fish")
+              )
+              [
+                "tv-worktree"
+                "tvn"
+                "tvw"
+              ]
         )
         [
           darwin.config
           linux.config
+          mac.config
           devboxHome
+          zhbHome
+          homeNixosHome
         ];
     darwinOnly =
       !(linux.config.dotfiles.configLinks ? aerospace)
