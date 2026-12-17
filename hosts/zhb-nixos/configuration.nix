@@ -184,7 +184,7 @@
           "disable spoolss" = "yes";
         };
         game-videos = {
-          path = "/mnt/data/Archives/Windows/game-videos";
+          path = "/data/Archives/Windows/game-videos";
           browseable = "yes";
           "guest ok" = "yes";
           "guest only" = "yes";
@@ -193,7 +193,15 @@
           "follow symlinks" = "no";
         };
         Downloads = {
-          path = "/mnt/data/Windows/Downloads";
+          path = "/data/Downloads";
+          browseable = "yes";
+          "guest ok" = "yes";
+          "guest only" = "yes";
+          "read only" = "yes";
+          "follow symlinks" = "no";
+        };
+        Videos = {
+          path = "/data/Videos";
           browseable = "yes";
           "guest ok" = "yes";
           "guest only" = "yes";
@@ -262,7 +270,7 @@
       # Keep the existing per-user qBittorrent state in $HOME.
       profileDir = "/home/zhb/.local/share/qBittorrent";
       serverConfig = {
-        BitTorrent.Session.DefaultSavePath = "/mnt/data/Windows/Downloads/qbittorrent";
+        BitTorrent.Session.DefaultSavePath = "/data/Downloads/qbittorrent";
         LegalNotice.Accepted = true;
         Preferences.WebUI = {
           Username = "admin";

@@ -100,18 +100,6 @@
     fsType = "ext4";
   };
 
-  fileSystems."/mnt/data" = {
-    device = "/dev/disk/by-uuid/142876759FFD4958";
-    fsType = "ntfs-3g";
-    options = [
-      "rw"
-      "uid=1000"
-      "gid=100"
-      "umask=022"
-      "nofail"
-    ];
-  };
-
   # Managed swap file on the ext4 root filesystem (32 GiB).
   swapDevices = [
     {
