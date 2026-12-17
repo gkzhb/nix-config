@@ -45,6 +45,27 @@ build-vps: (build-system-manager "gkzhb-vps" "zhb")
 
 build-mido: (build-system-manager "mido")
 
+# Keep this many older System Manager generations plus the current one, then run Nix GC.
+[positional-arguments]
+clean-system-manager keep="5":
+    #!/bin/sh
+    set -eu
+    keep="$1"
+    case "$keep" in
+        ""|*[!0123456789]*) echo "keep must be a non-negative integer" >&2; exit 2 ;;
+    esac
+    # Strip leading zeros before shell arithmetic (which otherwise treats them as octal).
+    keep=${keep#"${keep%%[!0]*}"}
+    keep=${keep:-0}
+    if ! [ "$keep" -le 2147483646 ] 2>/dev/null; then
+        echo "keep must not exceed 2147483646" >&2
+        exit 2
+    fi
+    nix_env=$(command -v nix-env)
+    nix_store=$(command -v nix-store)
+    sudo -- "$nix_env" --profile /nix/var/nix/profiles/system-manager-profiles/system-manager --delete-generations "+$((keep + 1))"
+    exec sudo -- "$nix_store" --gc
+
 build-home user: (build-home-manager user)
 
 # FSL-1.1-MIT is non-free; permission applies only to this invocation.

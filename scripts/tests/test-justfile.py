@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JUST = shutil.which("just")
 TOOLS = (
     "nixos-rebuild", "system-manager", "home-manager", "darwin-rebuild",
-    "nix", "git", "systemctl", "journalctl",
+    "nix", "git", "systemctl", "journalctl", "nix-env", "nix-store", "sudo",
 )
 
 
@@ -54,6 +54,8 @@ class JustfileTests(unittest.TestCase):
             "    print('fake Home Manager service status')\n"
             "if tool == 'journalctl':\n"
             "    print('fake Home Manager activation log')\n"
+            "if tool == 'sudo' and sys.argv[1:2] == ['--']:\n"
+            "    tool = Path(sys.argv[2]).name\n"
             "key = 'ROUTING_EXIT_' + tool.upper().replace('-', '_')\n"
             "sys.exit(int(os.environ.get(key, os.environ.get('ROUTING_EXIT', '0'))))\n"
         )
@@ -379,6 +381,39 @@ class JustfileTests(unittest.TestCase):
         self.assertEqual(len(self.run_recipe("update-dotfiles", success=False)), 1)
         (self.root / "dotfiles/.git").mkdir(parents=True)
         self.assertEqual(len(self.run_recipe("update-dotfiles", success=False)), 1)
+
+    def test_clean_system_manager_prunes_then_runs_global_gc(self):
+        for args, retain in (([], "+6"), (["3"], "+4"), (["0"], "+1"), (["08"], "+9")):
+            with self.subTest(args=args):
+                calls = self.run_recipe("clean-system-manager", *args)
+                self.assertEqual([call["tool"] for call in calls], ["sudo", "sudo"])
+                self.assertEqual([call["args"] for call in calls], [
+                    [
+                        "--", str(self.bin / "nix-env"), "--profile",
+                        "/nix/var/nix/profiles/system-manager-profiles/system-manager",
+                        "--delete-generations", retain,
+                    ],
+                    ["--", str(self.bin / "nix-store"), "--gc"],
+                ])
+
+    def test_clean_system_manager_rejects_invalid_counts_before_sudo(self):
+        for count in ("", "-1", "+2", "1.5", "old", "2147483647", "1; touch INJECTED"):
+            with self.subTest(count=count):
+                self.assertEqual(self.run_recipe("--", "clean-system-manager", count, success=False), [])
+                self.assertIn("keep must", self.last_result.stderr)
+        self.assertFalse((self.root / "INJECTED").exists())
+
+    def test_clean_system_manager_stops_before_gc_if_pruning_fails(self):
+        self.env["ROUTING_EXIT_NIX_ENV"] = "42"
+        calls = self.run_recipe("clean-system-manager", success=False)
+        self.assertEqual([call["tool"] for call in calls], ["sudo"])
+        self.assertEqual(self.last_result.returncode, 42)
+
+    def test_clean_system_manager_propagates_gc_failure(self):
+        self.env["ROUTING_EXIT_NIX_STORE"] = "43"
+        calls = self.run_recipe("clean-system-manager", success=False)
+        self.assertEqual([call["tool"] for call in calls], ["sudo", "sudo"])
+        self.assertEqual(self.last_result.returncode, 43)
 
     def test_maintenance_commands_accept_flake_config(self):
         cases = [

@@ -1,4 +1,4 @@
-# System Manager 历史版本自动清理
+# System Manager 历史版本清理
 
 共享模块位于 `modules/system-manager/garbage-collection.nix`，当前已在
 `gkzhb-vps`、`devbox`、`mido` 启用。模块只管理清理任务，不修改宿主的 Nix daemon。
@@ -69,19 +69,32 @@ sudo journalctl -u system-manager-gc.service
 sudo nix-env --profile /nix/var/nix/profiles/system-manager-profiles/system-manager --list-generations
 ```
 
-立即手动运行一次（会实际删除旧代际并 GC）：
+## 手动清理
+
+先删除 System Manager 的旧代际，成功后执行全局 `nix-store --gc` 回收无引用的 store 路径；不会删除其他 profile 的历史：
+
+```sh
+just clean-system-manager    # 保留当前代际 + 5 个旧代际
+just clean-system-manager 3  # 保留当前代际 + 3 个旧代际
+```
+
+命令需要 sudo；传 `0` 时不保留比当前更旧的代际。若已回滚，比当前更新的代际仍会保留。此命令不修改定时任务的保留策略，定时任务默认仍保留含当前在内的 5 代。
+
+只预览 `just clean-system-manager` 默认会删除哪些代际（不运行 GC）：
+
+```sh
+sudo nix-env --profile /nix/var/nix/profiles/system-manager-profiles/system-manager --delete-generations +6 --dry-run
+```
+
+若要立即执行与定时任务相同的清理（删除旧代际并 GC）：
 
 ```sh
 sudo systemctl start system-manager-gc.service
 ```
 
-只预览代际删除、不执行：
-
-```sh
-sudo nix-env --profile /nix/var/nix/profiles/system-manager-profiles/system-manager --delete-generations +5 --dry-run
-```
-
 ## 回归验证
+
+`just test-justfile` 使用命令替身验证手动清理和 GC 顺序，不删除真实代际或回收 store。
 
 只求值模块和生成的 systemd 单元，不构建、激活或清理真实 store：
 

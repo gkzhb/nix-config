@@ -220,6 +220,8 @@ collect unreferenced store paths. See [preview, manual cleanup and activation](d
 
 System Manager hosts (`gkzhb-vps`, `devbox`, `mido`) use a shared weekly cleanup
 module that retains five generations before running Nix garbage collection.
+Use `just clean-system-manager [keep]` to prune System Manager generations
+(default: five older generations plus the current one), then run store GC.
 See [configuration, activation and verification](docs/system-manager-gc.md).
 
 ## Devbox Botmux Fonts
