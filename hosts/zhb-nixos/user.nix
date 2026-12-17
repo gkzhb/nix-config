@@ -50,11 +50,14 @@ in
     root = "${config.home.homeDirectory}/nix-config/dotfiles";
     pi = {
       enable = true;
-      modelProfile = "newapi";
-      defaultProvider = "newapi";
-      defaultModel = "gpt-6.2-sol";
-      workerModel = "newapi/ds-v4-flash";
-      enabledModels = [ "newapi/**" ];
+      modelProfile = "vps-magpie";
+      defaultProvider = "magpie";
+      defaultModel = "cli-proxy/gpt-6.2-sol";
+      # workerModel = "volc/deepseek-v4-1-flash-1214-261214";
+      enabledModels = [
+        "newapi/**"
+        "magpie/**"
+      ];
     };
     # CoC also stores installed extensions and mutable state here. Only its
     # snippets belong to dotfiles; leave the rest of this directory in HOME.
