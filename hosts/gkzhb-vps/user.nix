@@ -18,15 +18,13 @@
       # Leave CoC extensions and runtime state in HOME.
       coc = null;
       "coc/ultisnips" = ".config/coc/ultisnips";
-      # The VPS checkout predates tvn and its companion scripts.
+      # Not enabled on the VPS.
       "fish/functions/tvn.fish" = null;
     };
     homeLinks = {
       # Keep this host's Pi model catalog and settings writable and local.
       ".pi/agent/settings.json" = null;
       ".pi/agent/models.json" = null;
-      # No HUD footer config in the VPS checkout.
-      ".pi/agent/hud-footer.json" = null;
     };
   };
 

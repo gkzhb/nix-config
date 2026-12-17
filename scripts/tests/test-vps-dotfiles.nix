@@ -34,6 +34,13 @@ let
       &&
         lib.hasInfix "${root}/.config/coc/ultisnips"
           home.xdg.configFile."coc/ultisnips".source.buildCommand;
+    hudFooterUsesCheckout =
+      let
+        target = home.home.file.".pi/agent/hud-footer.json";
+      in
+      lib.hasInfix "${root}/.pi/agent/hud-footer.json" target.source.buildCommand
+      && !target.force
+      && !target.recursive;
     piStateStaysLocal =
       !home.dotfiles.pi.enable
       && !(home.home.activation ? syncPiSettings)
@@ -42,7 +49,6 @@ let
         ".pi/agent/settings.json"
         ".pi/agent/models.json"
         ".pi/agent/auth.json"
-        ".pi/agent/hud-footer.json"
         ".pi/agent/pi-stamp.json"
       ]
       &&

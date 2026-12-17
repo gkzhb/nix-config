@@ -184,7 +184,7 @@ CoC 在本机只映射 `coc/ultisnips`，安装扩展及运行状态继续留在
 
 通过现有 System Manager 的 `home-manager-zhb.service` 接管，不另开 standalone Home Manager，沿用原有 profile 和 Magpie 用户服务。用旧 `~/.dotfiles` 本地克隆出 `~/nix-config/dotfiles/`，保留远端，再把各映射目标的在用版本合并进工作区；不要用远端副本覆盖本地修改。Neovim 的 lockfile、Yazi 插件和本机 Pi 扩展随目录链接保留，继续由 dotfiles 的现有忽略规则排除。
 
-Fish 按文件迁移，插件与本机片段留在原路径；CoC 只链接 `ultisnips`。Pi 的 `settings.json`、`models.json`、凭据和会话留在本机，不启用 profile 同步。VPS 现有 checkout 不含 `tvn.fish` 及其配套脚本，也没有 `hud-footer.json`，因此不映射它们。
+Fish 按文件迁移，插件与本机片段留在原路径；CoC 只链接 `ultisnips`。Pi 的 `settings.json`、`models.json`、凭据和会话留在本机，不启用 profile 同步。VPS 不启用 `tvn.fish` 映射；`hud-footer.json` 由 Home Manager 链接到 checkout，与插件的 npm 安装分开管理。
 
 ```sh
 just build-vps
