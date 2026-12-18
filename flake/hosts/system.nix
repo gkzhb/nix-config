@@ -50,6 +50,7 @@ in
         ../../hosts/gkzhb-vps/modules/telegraf.nix
         ../../hosts/gkzhb-vps/modules/croc-relay.nix
         ../../hosts/gkzhb-vps/modules/coredns.nix
+        ../../hosts/gkzhb-vps/modules/ntfy.nix
       ];
     };
   };

@@ -233,6 +233,33 @@ Tailscale restricted nameserver for `h.gkzhb.top` only. Ensure the Tailnet
 policy permits those clients to reach the VPS on TCP and UDP port 53. Neither
 setting is changed by this repository.
 
+## gkzhb-vps: ntfy notifications
+
+[`hosts/gkzhb-vps/modules/ntfy.nix`](hosts/gkzhb-vps/modules/ntfy.nix) runs
+`ntfy.service` as a system service. It listens only on `127.0.0.1:2586`, denies
+anonymous publish/subscribe, disables signup, and stores users and cached
+messages in `/var/lib/ntfy`. The system service runs as `zhb`, who can manage
+users, topic permissions and tokens with the local CLI without sudo. Server
+settings live in the Nix module; `/etc/ntfy/server.yml` is generated. The
+HTTPS vhost proxies
+`ntfy.gkzhb.top` to `http://127.0.0.1:2586`. It overwrites `X-Forwarded-For`
+and disables buffering for streaming subscriptions. The old upstream’s
+accounts, tokens, and messages are not migrated.
+
+```sh
+just build-vps  # switches the entire VPS configuration; requests sudo
+systemctl is-active ntfy.service
+curl --fail http://127.0.0.1:2586/v1/health
+ntfy user add --role=admin <username>  # run as zhb after the first start
+ntfy user list
+ntfy access --help
+ntfy token --help
+```
+
+The CLI prompts for the password; don't put it on the command line. For remote
+access, forward the loopback port with
+`ssh -N -L 2586:127.0.0.1:2586 zhb@<VPS>` and open `http://127.0.0.1:2586`.
+
 ## System Generation Garbage Collection
 
 `home-nixos` uses a weekly NixOS timer to retain five system generations and
