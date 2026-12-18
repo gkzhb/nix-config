@@ -213,6 +213,26 @@ sudo systemctl start zeroclaw.service   # start after first-time setup
 systemctl is-active picoclaw-gateway.service zeroclaw.service
 ```
 
+## gkzhb-vps: CoreDNS for the Tailnet
+
+[`hosts/gkzhb-vps/modules/coredns.nix`](hosts/gkzhb-vps/modules/coredns.nix)
+serves the internal zone `h.gkzhb.top` with the `home`, `mido`, and `zhb`
+records from home-nixos, including their wildcard subdomains. CoreDNS listens
+on `127.0.0.1` and the VPS’s Tailscale address `100.64.0.10` on TCP and UDP
+port 53. It does not provide recursive DNS, use the public interface, replace
+systemd-resolved, or update Cloudflare records.
+
+```sh
+just build-vps  # switches the entire VPS configuration; requests sudo
+systemctl is-active coredns.service
+bash scripts/tests/test-vps-coredns.sh
+```
+
+To use it automatically on Tailnet clients, configure `100.64.0.10` as a
+Tailscale restricted nameserver for `h.gkzhb.top` only. Ensure the Tailnet
+policy permits those clients to reach the VPS on TCP and UDP port 53. Neither
+setting is changed by this repository.
+
 ## System Generation Garbage Collection
 
 `home-nixos` uses a weekly NixOS timer to retain five system generations and
