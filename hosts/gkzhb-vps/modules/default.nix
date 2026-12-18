@@ -111,19 +111,5 @@
       }
     '';
 
-    services = {
-      nginx = {
-        enable = true;
-
-        recommendedProxySettings = true;
-        recommendedTlsSettings = true;
-        recommendedGzipSettings = true;
-
-        appendHttpConfig = ''
-          include /etc/nginx/conf.d/*.conf;
-        '';
-      };
-    };
-
   };
 }

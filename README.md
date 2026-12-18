@@ -241,7 +241,7 @@ anonymous publish/subscribe, disables signup, and stores users and cached
 messages in `/var/lib/ntfy`. The system service runs as `zhb`, who can manage
 users, topic permissions and tokens with the local CLI without sudo. Server
 settings live in the Nix module; `/etc/ntfy/server.yml` is generated. The
-HTTPS vhost proxies
+[Nix-managed HTTPS vhost](#gkzhb-vps-nginx-site-ownership) proxies
 `ntfy.gkzhb.top` to `http://127.0.0.1:2586`. It overwrites `X-Forwarded-For`
 and disables buffering for streaming subscriptions. The old upstream’s
 accounts, tokens, and messages are not migrated.
@@ -259,6 +259,32 @@ ntfy token --help
 The CLI prompts for the password; don't put it on the command line. For remote
 access, forward the loopback port with
 `ssh -N -L 2586:127.0.0.1:2586 zhb@<VPS>` and open `http://127.0.0.1:2586`.
+
+## gkzhb-vps: Nginx site ownership
+
+Nix renders New API, ntfy, and Magpie from `hosts/gkzhb-vps/nginx/` and loads
+those vhosts directly from the Nix store. Do not copy them into `/etc/nginx`.
+The generated configuration separately includes `/etc/nginx/legacy.d/*.conf`
+for hand-managed vhosts. The old `/etc/nginx/conf.d/` is no longer included;
+keep it during migration so rolling back to the previous system generation
+restores the previous routing. Keep existing certificate files under
+`/etc/letsencrypt/`; the managed vhosts do not use `/etc/nginx/cert.conf`.
+
+Before the first switch, ensure `legacy.d` contains the existing site files
+with only the `newapi.gkzhb.top`, `ntfy.gkzhb.top`, and `magpie.gkzhb.top` server
+blocks removed. On the current VPS this directory was prepared from the live
+files without modifying `conf.d`. Apply Nix-managed site changes with
+`just build-vps`, then run `sudo systemctl restart nginx` if the master still
+shows the previous Nix store config path (`ps -C nginx -o args=`). A reload
+re-reads the path the master was started with. For changes to hand-managed
+sites, edit `legacy.d` and run `sudo systemctl reload nginx`. After the switch,
+check:
+
+```sh
+curl -fsS https://newapi.gkzhb.top/api/status
+curl -fsS https://ntfy.gkzhb.top/v1/health
+curl -sS -o /dev/null -w '%{http_code}\n' https://magpie.gkzhb.top/v1/models  # 401 without a key
+```
 
 ## System Generation Garbage Collection
 

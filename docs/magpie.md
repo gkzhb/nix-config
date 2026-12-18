@@ -49,13 +49,12 @@ For remote access, keep the service on loopback. Direct loopback requests do not
 
 ## VPS HTTPS endpoint
 
-The host-managed vhost `hosts/gkzhb-vps/nginx/magpie.conf` serves `https://magpie.gkzhb.top/v1` using the existing wildcard certificate. It exposes only the specified model routes, not the UI or Magpie management routes. It overwrites client-supplied forwarding headers and disables response buffering for streaming.
+The Nix-managed vhost `hosts/gkzhb-vps/nginx/magpie.conf` serves `https://magpie.gkzhb.top/v1` using the existing wildcard certificate. It exposes only the specified model routes, not the UI or Magpie management routes. It overwrites client-supplied forwarding headers and disables response buffering for streaming.
 
 As `zhb`, set `"lan": true` in `~/.config/magpie/settings.json`, keeping `MAGPIE_ADDR=127.0.0.1:3425` in the service. Create per-client credentials with `magpie gateway-key add <name>` and store them privately. After restarting `magpie.service`, confirm port 3425 still listens only on loopback.
 
 ```sh
-install -m 0644 hosts/gkzhb-vps/nginx/magpie.conf /etc/nginx/conf.d/magpie.conf
-sudo systemctl reload nginx  # the configured reload tests before signaling nginx
+just build-vps  # uses the shared VPS Nginx layout; do not copy the vhost into /etc/nginx
 curl -sS -o /dev/null -w '%{http_code}\n' https://magpie.gkzhb.top/v1/models
 ```
 
