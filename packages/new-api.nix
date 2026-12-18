@@ -10,20 +10,20 @@
 }:
 
 let
-  version = "1.0.0-rc.49";
+  version = "1.0.0-rc.53";
   # SHA-256 digests published with the tagged GitHub release assets.
   releases = {
     x86_64-linux = {
       filename = "new-api-v${version}";
-      hash = "sha256-eYQ4FAK8eOBgzXJDvWy8YEzOeuhLmezoXeNyQHOnSp8=";
+      hash = "sha256-1E9LiSIMn0I2Oqdj3Ahfo4Gw/VmTirBIi+bHp21TTRU=";
     };
     aarch64-linux = {
       filename = "new-api-arm64-v${version}";
-      hash = "sha256-hcS13RI3ACpu5s7phEChX8VlqJBYaYWRk9eVaVKgXks=";
+      hash = "sha256-wg5p/AWAnb4I0PMm7V9SgpHnVevEb/3ddcKrTjg/aTA=";
     };
     aarch64-darwin = {
       filename = "new-api-macos-v${version}";
-      hash = "sha256-Yj2uZBEk0c/FH8s10AiiuJjAzmKHyJGW1NqkgReK9lE=";
+      hash = "sha256-g/Ib3M6/JXTqabOJbu7BmUM/9ZMOTkm2xrLkVPrV890=";
     };
   };
   release = releases.${stdenvNoCC.hostPlatform.system};
@@ -40,7 +40,7 @@ stdenvNoCC.mkDerivation {
   # The upstream release binary already embeds the built frontend.
   src = fetchurl {
     url = "https://github.com/QuantumNous/new-api/archive/refs/tags/v${version}.tar.gz";
-    hash = "sha256-hO7tIIX7yQJm90iYtgG0MDcHGA2N3nlE1eYTQsOjsw0=";
+    hash = "sha256-MT24k+paQ9QtFV92XEZqw7ZqXS5QP+VQsfu2fK5kMEs=";
   };
 
   # Despite upstream's static-link flags, Linux releases have a glibc interpreter

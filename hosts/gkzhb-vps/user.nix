@@ -9,6 +9,7 @@
 
   imports = [
     ../../modules/home-manager/dotfiles.nix
+    ./new-api.nix
     ./user-systemd.nix
   ];
 

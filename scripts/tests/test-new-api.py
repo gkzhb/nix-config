@@ -19,7 +19,7 @@ def main():
     binary, version = sys.argv[1:]
     env = os.environ.copy()
     for name in (
-        "VERSION", "PORT", "SQL_DSN", "LOG_SQL_DSN", "REDIS_CONN_STRING",
+        "VERSION", "HOST", "PORT", "ENABLE_PPROF", "SQL_DSN", "LOG_SQL_DSN", "REDIS_CONN_STRING",
         "SESSION_SECRET", "CRYPTO_SECRET", "NODE_TYPE", "FRONTEND_BASE_URL",
     ):
         env.pop(name, None)
@@ -33,10 +33,10 @@ def main():
 
     # Exercise both upstream defaults and the exact DSN used by home-nixos.
     for sqlite_query in ("", "?_pragma=busy_timeout(30000)&_pragma=journal_mode(WAL)&_txlock=immediate"):
-        smoke_server(binary, version, env.copy(), sqlite_query)
+        smoke_server(binary, version, env.copy(), sqlite_query, check_loopback=True)
 
 
-def smoke_server(binary, version, env, sqlite_query):
+def smoke_server(binary, version, env, sqlite_query, check_loopback=False):
     with tempfile.TemporaryDirectory(prefix="new-api-smoke-") as directory:
         root = Path(directory)
         env.update(
@@ -46,6 +46,8 @@ def smoke_server(binary, version, env, sqlite_query):
             CRYPTO_SECRET="new-api-build-sandbox-test-only-crypto-secret",
             TRUSTED_PROXIES="none",
         )
+        if check_loopback:
+            env["HOST"] = "127.0.0.1"
         # Start with an existing rollback-journal database, as on this host.
         with sqlite3.connect(root / "new-api.db") as database:
             database.execute("CREATE TABLE smoke_seed (value INTEGER)")
@@ -75,6 +77,18 @@ def smoke_server(binary, version, env, sqlite_query):
                         if time.monotonic() >= deadline:
                             raise RuntimeError("server did not become ready within 60s")
                         time.sleep(0.2)
+
+                if check_loopback and sys.platform == "linux":
+                    # Linux routes the whole 127/8 block to loopback. A wildcard
+                    # listener would also accept connections on 127.0.0.2.
+                    with socket.socket() as sock:
+                        sock.settimeout(2)
+                        try:
+                            sock.connect(("127.0.0.2", port))
+                        except ConnectionRefusedError:
+                            pass
+                        else:
+                            raise AssertionError("listener is not restricted to HOST")
 
                 assert status["success"] is True, status
                 assert status["data"]["version"] == f"v{version}", status

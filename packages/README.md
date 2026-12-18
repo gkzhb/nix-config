@@ -2,7 +2,7 @@
 
 ## new-api
 
-`new-api.nix` packages the upstream `v1.0.0-rc.49` Release binary (including the
+`new-api.nix` packages the upstream `v1.0.0-rc.53` Release binary (including the
 embedded Web UI), with pinned SHA-256 hashes. It is available as `pkgs.new-api`
 in the local overlay and as `.#new-api` on supported flake package systems.
 This is a **pre-release**, not a stable release. It does not require a local
@@ -26,14 +26,13 @@ SQLite database and logs. Keep the result path absolute when changing directory:
 binary="$(realpath result)/bin/new-api"
 mkdir -p "$HOME/.local/share/new-api"
 cd "$HOME/.local/share/new-api"
-"$binary" --port 3000 --log-dir ./logs
+HOST=127.0.0.1 "$binary" --port 3000 --log-dir ./logs
 ```
 
 Open `http://localhost:3000` and complete the initial administrator setup.
-**Upstream binds all network interfaces**: block external access with a firewall
-until setup is complete, and use an authenticated HTTPS reverse proxy for any
-public deployment. This package does not install or enable a service, change
-firewall rules, or activate a host configuration.
+Without `HOST`, upstream binds all interfaces. Use an authenticated HTTPS
+reverse proxy for any public deployment. Building this package does not enable
+a service or change firewall rules.
 
 Upstream supports `SQLITE_PATH`, `SQL_DSN` (MySQL/PostgreSQL),
 `REDIS_CONN_STRING`, `SESSION_SECRET` and `CRYPTO_SECRET`. For a persistent
@@ -44,18 +43,44 @@ is already set. License and attribution files are installed under
 `NOTICE`.
 
 The package's install check tests `--version`, `--help`, `/api/status`, and the
-embedded HTML/JavaScript inside the Nix build sandbox. It starts with an existing
+embedded HTML/JavaScript inside the Nix build sandbox. On Linux it checks that
+`HOST=127.0.0.1` does not listen on `127.0.0.2`. It starts with an existing
 DELETE-journal SQLite fixture and verifies WAL activation and preserved data,
 using both a plain `SQLITE_PATH` and the explicit home-nixos DSN. It does not
-configure API providers or touch a host database. The rc.49 package build and
-both WAL smoke cases passed on `x86_64-linux`; the final explicit DSN includes
-`_txlock=immediate`. The full home-nixos system configuration also built
-successfully without activation. ARM64 Linux and macOS runtime behavior must be
-verified on those platforms.
+configure API providers or touch a host database.
 
-To update, select a release, review its license and platform requirements,
-update `version` and all three binary hashes from the release checksum files,
-update the tagged source archive hash, then rebuild and run the install checks.
+To update, review the release’s license and platform requirements, then update
+`version`, the three release asset hashes and the tagged source archive hash.
+Rebuild and run the install checks. Back up existing databases before switching.
+
+### gkzhb-vps: native loopback service
+
+`hosts/gkzhb-vps/new-api.nix` runs the packaged `v1.0.0-rc.53` binary directly
+under the `zhb` systemd user manager. The service listens on `127.0.0.1:3000` and needs neither
+Docker nor Redis. Home Manager enables it on `default.target`, and sops-nix
+provides its session and encryption keys at runtime. Back up both the encrypted
+secrets and the SQLite database before changing releases or keys. The state
+directory defaults to `~/.local/state/new-api/` and contains `one-api.db` and logs.
+
+```sh
+just build-vps
+systemctl --user status new-api.service
+curl --fail http://127.0.0.1:3000/api/status
+```
+
+From another machine, use `ssh -N -L 3000:127.0.0.1:3000 zhb@<VPS>` and open
+`http://127.0.0.1:3000` to complete the initial administrator setup. This is a
+separate database: the former upstream's users, keys and channels are not migrated.
+
+`hosts/gkzhb-vps/nginx/new-api.conf` is Nix-managed and loaded from the Nix
+store; do not copy it into `/etc/nginx`. See the [VPS Nginx layout](../README.md#gkzhb-vps-nginx-site-ownership)
+for activation. Before exposing a fresh database on the public domain, finish
+administrator setup privately so others cannot claim the administrator account.
+
+The VPS keeps New API’s login rate limiter enabled. It trusts forwarding headers
+only from Nginx’s loopback address (`TRUSTED_PROXIES=127.0.0.1/32`). With
+`TRUSTED_PROXIES=none`, requests through Nginx share a single `127.0.0.1` quota,
+which can cause login responses with HTTP 429 and `Retry-After: 1200`.
 
 ### home-nixos service and SQLite WAL
 
@@ -92,7 +117,7 @@ os.umask(0o077)
 root = Path('/home/zhb/scripts/services/new-api')
 backups = root / 'backups'
 backups.mkdir(mode=0o700, exist_ok=True)
-backup = backups / ('one-api-before-rc49-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f') + '.db')
+backup = backups / ('one-api-before-upgrade-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f') + '.db')
 # Refuse to overwrite another backup.
 fd = os.open(backup, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
 os.close(fd)
@@ -108,7 +133,7 @@ print('Verified backup:', backup)
 PY
 sudo just build-nixos home-nixos
 systemctl is-active new-api.service
-curl --fail --silent http://127.0.0.1:8056/api/status | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["success"] and d["data"]["version"] == "v1.0.0-rc.49"; print(d["data"]["version"])'
+curl --fail --silent http://127.0.0.1:8056/api/status | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["success"] and d["data"]["version"] == "v1.0.0-rc.53"; print(d["data"]["version"])'
 python3 - <<'PY'
 import sqlite3
 with sqlite3.connect('file:/home/zhb/scripts/services/new-api/data/one-api.db?mode=ro', uri=True) as db:

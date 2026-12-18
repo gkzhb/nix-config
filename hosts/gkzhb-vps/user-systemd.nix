@@ -1,12 +1,6 @@
-{
-  config,
-  inputs,
-  pkgs,
-  ...
-}:
+{ inputs, pkgs, ... }:
 
 let
-  new-api = pkgs.callPackage ../../packages/new-api.nix { };
   magpie-cli = inputs.magpie-releases.packages.${pkgs.stdenv.hostPlatform.system}.magpie-cli;
 
 in

@@ -1,4 +1,4 @@
-# Evaluate actual devbox System Manager/HM wiring without activation.
+# Evaluate actual devbox and VPS System Manager/HM wiring without activation.
 # nix eval --accept-flake-config --impure --json --file scripts/tests/test-new-api-services.nix
 let
   flake = builtins.getFlake ("path:" + toString ../..);
@@ -9,7 +9,33 @@ let
   apiCommand = lib.head api.Service.ExecStart;
   redis = cfg.systemd.services.redis;
   redisConfig = builtins.elemAt (lib.splitString " " redis.serviceConfig.ExecStart) 1;
+  vps = flake.systemConfigs.gkzhb-vps.config.home-manager.users.zhb;
+  vpsApi = vps.systemd.user.services.new-api;
+  vpsEnv = vps.sops.templates."new-api.env";
   checks = {
+    vpsNative =
+      vpsApi.Service.ExecStart
+      == [ "${flake.packages.x86_64-linux.new-api}/bin/new-api --log-dir ./logs" ]
+      && vpsApi.Install.WantedBy == [ "default.target" ];
+    vpsLoopbackOnly =
+      builtins.elem "HOST=127.0.0.1" vpsApi.Service.Environment
+      && builtins.elem "PORT=3000" vpsApi.Service.Environment;
+    vpsTrustsOnlyLoopbackProxy =
+      builtins.filter (lib.hasPrefix "TRUSTED_PROXIES=") vpsApi.Service.Environment == [
+        "TRUSTED_PROXIES=127.0.0.1/32"
+      ];
+    vpsPrivateState =
+      vpsApi.Service.StateDirectory == "new-api"
+      && vpsApi.Service.StateDirectoryMode == "0700"
+      && vpsApi.Service.WorkingDirectory == "%S/new-api"
+      && vpsApi.Service.UMask == "0077";
+    vpsSops =
+      vpsApi.Unit.Requires == [ "sops-nix.service" ]
+      && vpsApi.Unit.After == [ "sops-nix.service" ]
+      && vpsApi.Service.EnvironmentFile == vpsEnv.path
+      && vpsEnv.mode == "0400"
+      && lib.hasInfix "SESSION_SECRET=${vps.sops.placeholder.new-api-session}" vpsEnv.content
+      && lib.hasInfix "CRYPTO_SECRET=${vps.sops.placeholder.new-api-crypto}" vpsEnv.content;
     latestPackage = lib.hasInfix "new-api-${flake.packages.x86_64-linux.new-api.version}" apiCommand;
     existingListener =
       builtins.length api.Service.ExecStart == 1
@@ -47,5 +73,6 @@ assert lib.assertMsg (
 {
   inherit checks redisConfig;
   apiUnit = hm.xdg.configFile."systemd/user/newapi.service".source;
+  vpsApiUnit = vps.xdg.configFile."systemd/user/new-api.service".source;
   redisUnit = cfg.systemd.units."redis.service".unit;
 }
