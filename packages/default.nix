@@ -4,6 +4,7 @@ final: prev: {
   new-api = final.callPackage ./new-api.nix { };
   itsaplan = final.callPackage ./itsaplan.nix { };
   aoci-code = final.callPackage ./aoci-code.nix { };
+  pi-roam = final.callPackage ./pi-roam.nix { };
   knots = final.callPackage ./knots.nix { };
   cccc-cli = final.callPackage ./cccc-cli.nix { };
   fmd = final.rustPlatform.buildRustPackage rec {

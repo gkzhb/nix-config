@@ -297,6 +297,14 @@ Use `just clean-system-manager [keep]` to prune System Manager generations
 (default: five older generations plus the current one), then run store GC.
 See [configuration, activation and verification](docs/system-manager-gc.md).
 
+## Devbox Pi Roam
+
+Pi Roam on devbox is a pinned Nix package and Home Manager user service.
+Use `just test-pi-roam-service` to test it and `just deploy-pi-roam` to deploy
+only that service, without a whole-host switch or Radius enrollment. It listens
+on `127.0.0.1:8799`, with host-managed Nginx serving `https://pi.byte.gkzhb.top`;
+see [setup, installer analysis and authentication](docs/pi-roam.md).
+
 ## Devbox Botmux Fonts
 
 Only the devbox Home Manager configuration declares Nix-backed links in

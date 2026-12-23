@@ -19,6 +19,7 @@ in
     ./dolt.nix
     ./uv.nix
     ./itsaplan-secrets.nix
+    ./pi-roam.nix
   ];
 
   config = {

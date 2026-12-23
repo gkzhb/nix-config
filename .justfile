@@ -146,6 +146,15 @@ test-cccc-timeout:
 test-magpie-service:
     nix eval --accept-flake-config --impure --json --file scripts/tests/test-magpie-service.nix
 
+# Evaluate Pi Roam package and unit without activation or credentials.
+test-pi-roam-service:
+    nix eval --accept-flake-config --impure --json --file scripts/tests/test-pi-roam-service.nix
+    python3 -B scripts/tests/test-deploy-pi-roam.py
+
+# Deploy only the Pi Roam user unit; never switches the whole system.
+deploy-pi-roam:
+    bash scripts/deploy-pi-roam.sh
+
 # Build and activate only the native Itsaplan user units; no whole-system switch.
 deploy-itsaplan:
     bash scripts/deploy-itsaplan.sh
