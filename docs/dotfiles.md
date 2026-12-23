@@ -50,7 +50,7 @@ just update-dotfiles
 - 每个目标只保留一个配置所有者，避免软链接映射与 `programs.*` 同时生成同一文件。
 - 本机特有配置优先使用软件原生的 include、配置片段或覆盖机制，独立于共享配置保存；确认加载顺序和优先级。
 - 缓存、登录凭据、运行状态和安装产物不应作为公共配置同步。目录链接下的软件写入也会进入工作区，需要配合 `.gitignore` 和提交前审查。
-- 密钥使用 sops-nix 加密管理，不将明文凭据提交到 dotfiles。
+- 密钥使用 sops-nix 加密管理，不将明文凭据提交到 dotfiles。公共用户密钥放在 `secrets/common.yaml`；当前 Mac 的 `dotfiles.pi.ntfy` 从运行时密钥生成 `~/.pi/agent/ntfy.json`，详见 [公共用户密钥与 Pi ntfy](common-user-secrets.md)。
 
 ## devbox uv 加密配置
 

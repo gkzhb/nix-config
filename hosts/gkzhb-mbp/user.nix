@@ -13,6 +13,7 @@
     root = "${config.home.homeDirectory}/nix-config/dotfiles";
     pi = {
       enable = true;
+      ntfy.enable = true;
       modelProfile = "magpie";
       defaultProvider = "magpie";
       defaultModel = "auto/gpt-6.1-sol";

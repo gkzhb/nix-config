@@ -24,6 +24,9 @@ in
         {
           home-manager.useGlobalPkgs = true;
           home-manager.useUserPackages = true;
+          # Preserve unmanaged targets (including the old ntfy.json) on takeover.
+          # An existing backup is never overwritten; resolve that conflict first.
+          home-manager.backupFileExtension = "before-home-manager";
           home-manager.users.bytedance = ../../hosts/gkzhb-mbp/user.nix;
 
           # Optionally, use home-manager.extraSpecialArgs to pass

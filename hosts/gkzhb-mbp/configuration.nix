@@ -110,5 +110,6 @@
     ./services.nix
     ./garbage-collection.nix
     ./godns.nix
+    (import ../../modules/sops/common-user-secrets.nix { user = "bytedance"; })
   ];
 }

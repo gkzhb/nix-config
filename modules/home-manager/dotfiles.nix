@@ -131,6 +131,14 @@ in
         default = [ ];
         description = "Pi startup and cycling model patterns applied by pi-sync-settings; empty means no scope.";
       };
+      ntfy = {
+        enable = lib.mkEnableOption "Pi ntfy configuration from shared runtime SOPS secrets";
+        secretPath = lib.mkOption {
+          type = lib.types.str;
+          default = "/run/secrets/common-ntfy";
+          description = "Absolute runtime path to the decrypted ntfy JSON, never a Nix store path.";
+        };
+      };
     };
   };
 
@@ -144,6 +152,13 @@ in
     ++ lib.optional pi.enable {
       assertion = !(config.home.file ? ${piSettings});
       message = "dotfiles.pi requires settings.json to be a writable local file, not managed by home.file.";
+    }
+    ++ lib.optional pi.ntfy.enable {
+      assertion =
+        lib.hasPrefix "/" pi.ntfy.secretPath
+        && !(lib.hasPrefix builtins.storeDir pi.ntfy.secretPath)
+        && !(activeLinks cfg.homeLinks ? ".pi/agent/ntfy.json");
+      message = "dotfiles.pi.ntfy requires an absolute runtime secret path and no checkout mapping for ntfy.json.";
     };
 
     home.packages = lib.optionals pi.enable [
@@ -206,6 +221,9 @@ in
         # Keep the same top-level Home Manager target, so linkGeneration replaces
         # the previous checkout link without writing through it.
         ${piShepherdr}.source = config.lib.file.mkOutOfStoreSymlink piShepherdrRendered;
+      }
+      // lib.optionalAttrs pi.ntfy.enable {
+        ".pi/agent/ntfy.json".source = config.lib.file.mkOutOfStoreSymlink pi.ntfy.secretPath;
       };
 
     # Do not inspect the mutable checkout at evaluation time. Check all sources

@@ -1,0 +1,76 @@
+# 公共用户密钥与 Pi ntfy
+
+`secrets/common.yaml` 是可被已有主机 age 密钥解密的公共 SOPS 文件。它与 `share.yaml` 和主机专属服务密钥分开；不要把只属于某个主机的密钥放入这里。
+
+## 内容与权限
+
+- 当前包含 `ntfy`：一个加密的完整 JSON 字符串，字段为 `server`、`topic`、`token`、`timeoutMs`。
+- `server` 是 HTTPS 服务根 URL（不带 topic 路径）；`topic` 必填，API key 填入 `token`。
+- 初始值为 `https://ntfy.example.invalid` 和 `REPLACE_ME`，必须修改后才能通知。没有迁移旧配置的凭据。
+- `.sops.yaml` 仅对 `common.yaml` 授权 admin、zhb-nixos、gkzhb-MBP、gkzhb-vps、devbox 的现有 age 公钥，不扩大其他文件的解密范围。
+- 没有单独 age 公钥的主机（例如 mido）或新增用户，应先配置其密钥，再为这个公共文件加入 recipient 并运行 `sops updatekeys secrets/common.yaml`。
+
+## 手动修改
+
+在 nix-config 根目录运行：
+
+```sh
+sops edit secrets/common.yaml
+```
+
+编辑 `ntfy` 字符串中的 JSON，不要直接修改运行时文件或将明文写入 dotfiles。使用 `0600` 的本机 age 私钥文件 `~/.config/sops/age/keys.txt`；不要把私钥提交到仓库。SOPS 编辑器可能使用本机临时明文，确保编辑器不把备份或 swap 文件放进仓库。
+
+Nix 只读取密文，sops-nix 在激活时解密完整 JSON，不把凭据拼接进 Nix 表达式、derivation 或 store 中的明文文件。Pi 每次通知重新读取配置，不需要重启插件。
+
+## Home Manager 与主机接入
+
+当前 Mac 已接入。其他主机如需启用，在已导入 sops-nix 的系统配置中加入（按所在目录调整 import）：
+
+```nix
+imports = [
+  (import ../../modules/sops/common-user-secrets.nix { user = "zhb"; })
+];
+```
+
+该模块使用 `config.users.users.<user>.home` 定位现有用户的 age 私钥，以该用户为 owner，将解密 JSON 安装到 `/run/secrets/common-ntfy`，权限 `0400`。单个主机目前只声明一个通知用户；需要不同用户/权限时，应另行设计 secret 实例，不能重复覆盖同名 secret 的 owner。
+
+在该用户已启用 dotfiles 的 Home Manager 配置中启用：
+
+```nix
+dotfiles.pi.ntfy.enable = true;
+```
+
+不要求启用 Pi 模型 profile 同步。Home Manager 将 `~/.pi/agent/ntfy.json` 链接至运行时 secret，其他 Pi 配置、凭据与安装目录保持不变。
+
+对 System Manager/NixOS 集成 Home Manager，应保证 Home Manager 服务在 `sops-install-secrets.service` 之后运行（按该主机实际 sops 服务名配置 `after` / `requires`），然后再验收链接目标可读。
+
+## 现有文件与首次激活
+
+Darwin 的 Home Manager 配置使用 `backupFileExtension = "before-home-manager"`。首次接管已有普通文件时会改名为 `ntfy.json.before-home-manager`，不删除旧内容；该备份已经存在时停止，不覆盖备份。其他主机沿用其 Home Manager 备份策略。
+
+仅构建或求值不会改变 HOME。当前会话针对性初始化的本机普通文件会在后续 Nix 激活时被正式接管；旧内容以带时间戳的 `.before-home-manager-<时间>` 后缀保留。备份仍可能含旧凭据，限制权限为 `0600`，确认不需要后自行删除。
+
+填写真实配置并确保新增模块、密文文件已被 Git 跟踪后，在当前 Mac 使用现有入口激活（会构建并激活整个 Darwin 配置，需要 sudo）：
+
+```sh
+just build-darwin gkzhb-MBP
+```
+
+日后更新公共密钥后，在每台启用主机重新激活以更新其解密文件；已有受 Home Manager 管理的链接不会每次生成备份。
+
+无需解密或激活的模块回归：
+
+```sh
+nix eval --accept-flake-config --impure --json --file scripts/tests/test-common-user-secrets.nix
+nix eval --accept-flake-config --impure --json --file scripts/tests/test-dotfiles.nix
+```
+
+不打印密钥的验收：
+
+```sh
+test -r ~/.pi/agent/ntfy.json
+realpath ~/.pi/agent/ntfy.json
+stat -f '%Sp %Su' /run/secrets/common-ntfy # macOS
+```
+
+不要把 `cat ntfy.json` 或 `sops decrypt` 的明文输出贴进日志。尚未完成实际激活时，当前 ntfy 文件只是 `0600` 的本机普通文件，不应声称已受 sops-nix 管理。
