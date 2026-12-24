@@ -33,7 +33,11 @@ with open(os.environ['LOG'],'a') as log:log.write(json.dumps([name,*sys.argv[1:]
 if name=='nix':
  if os.getenv('FAIL_BUILD'):sys.exit(1)
  profile=Path(sys.argv[sys.argv.index('--out-link')+1]);(profile/'units').mkdir(parents=True)
- for unit in ['itsaplan.target','itsaplan-api.service']:(profile/'units'/unit).write_text('[Unit]\\n')
+ hm=profile.parent/'fixture-home-manager-files'/'.config/systemd/user';hm.mkdir(parents=True)
+ for unit in ['itsaplan.target','itsaplan-api.service']:
+  (hm/unit).write_text('[Unit]\\n');(profile/'units'/unit).symlink_to(hm/unit)
+ (profile/'wants').mkdir()
+ (profile/'wants/itsaplan.target').symlink_to(hm/'itsaplan.target')
 if name=='systemctl' and 'is-active' in sys.argv:
  if ('itsaplan.target' in sys.argv and not os.getenv('ACTIVE_TARGET')) or os.getenv('FAIL_SERVICE'):sys.exit(1)
 """
@@ -60,6 +64,12 @@ if name=='systemctl' and 'is-active' in sys.argv:
         self.assertIn(["systemctl", "--user", "is-active", "--quiet", "postgres.service"], calls)
         self.assertIn(["systemctl", "--user", "is-active", "--quiet", "rustfs.service"], calls)
         self.assertFalse(any("itsaplan-postgres.service" in call or "itsaplan-storage.service" in call for call in calls))
+
+    def test_scoped_units_remain_home_manager_recognizable(self):
+        result = self.run_deploy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        target = os.readlink(self.home / ".config/systemd/user/itsaplan-api.service")
+        self.assertIn("-home-manager-files/", target)
 
     def test_detached_infrastructure_before_target_stop(self):
         self.env["ACTIVE_TARGET"] = "1"

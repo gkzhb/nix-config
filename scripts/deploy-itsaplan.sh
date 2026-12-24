@@ -17,7 +17,7 @@ for source in "$profile"/units/*; do
   fi
 done
 for source in "$profile"/units/*; do
-  ln -sfn "$source" "$unitdir/$(basename "$source")"
+  ln -sfn "$(readlink "$source")" "$unitdir/$(basename "$source")"
 done
 # Reload the detached infrastructure definitions BEFORE stopping the app target,
 # including when upgrading from units that used PartOf=itsaplan.target.
@@ -27,6 +27,11 @@ if systemctl --user is-active --quiet itsaplan.target; then
   systemctl --user stop itsaplan.target
 fi
 systemctl --user enable --now itsaplan.target
+# systemctl enable canonicalizes links; restore HM ownership for future switches.
+mkdir -p "$unitdir/default.target.wants"
+for source in "$profile"/wants/*; do
+  ln -sfn "$(readlink "$source")" "$unitdir/default.target.wants/$(basename "$source")"
+done
 # Targets do not report failure when a WantedBy application fails to start.
 for unit in itsaplan-api.service itsaplan-web.service itsaplan-worker.service itsaplan-bot.service postgres.service rustfs.service; do
   systemctl --user is-active --quiet "$unit" || {

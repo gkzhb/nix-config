@@ -18,6 +18,7 @@ in
     ./certbot.nix
     ./dolt.nix
     ./uv.nix
+    ./ntfy.nix
     ./itsaplan-secrets.nix
     ./pi-roam.nix
   ];
@@ -360,7 +361,8 @@ in
             mkdir -p ${vncConfigDir}/run
             chmod 700 ${vncConfigDir}/run
 
-            ${pkgs.tigervnc}/bin/Xvnc :1 -geometry 1920x1080 -depth 24 -rfbport 5901 -interface "$iface_ip" -localhost no -SecurityTypes VncAuth -PasswordFile "${vncConfigDir}/passwd" &
+            # Explicitly disabled at the user's request; keep VNC password authentication.
+            ${pkgs.tigervnc}/bin/Xvnc :1 -geometry 1920x1080 -depth 24 -rfbport 5901 -interface "$iface_ip" -localhost no -SecurityTypes VncAuth -UseBlacklist=0 -PasswordFile "${vncConfigDir}/passwd" &
 
             dbus_info_file=$(mktemp "${vncConfigDir}/run/dbus-session.XXXXXX")
             trap 'rm -f "$dbus_info_file"' EXIT

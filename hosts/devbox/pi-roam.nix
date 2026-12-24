@@ -13,7 +13,10 @@ let
   '';
   deployment = pkgs.runCommand "pi-roam-user-deployment" { } ''
     mkdir -p "$out/units" "$out/bin"
-    cp ${config.xdg.configFile."systemd/user/pi-roam.service".source} "$out/units/pi-roam.service"
+    # Preserve HM-recognized links so a later full activation can adopt them.
+    ln -s ${config.home-files}/.config/systemd/user/pi-roam.service "$out/units/pi-roam.service"
+    mkdir -p "$out/wants"
+    ln -s ${config.home-files}/.config/systemd/user/default.target.wants/pi-roam.service "$out/wants/pi-roam.service"
     ln -s ${cli}/bin/pi-roam "$out/bin/pi-roam"
     cat > "$out/bin/prepare-config" <<EOF
     #!${pkgs.runtimeShell}

@@ -54,6 +54,8 @@ systemctl --user show pi-roam.service -p ActiveState -p SubState -p MainPID -p N
 curl --noproxy '*' -I http://127.0.0.1:8799/
 ```
 
+定向部署现在使用直接指向 Home Manager `home-files` 的 unit/wants 链接，后续整机 Home Manager 激活可以识别并更新；旧链接迁移见 [迁移说明](home-manager-unit-migration.md)。
+
 `just deploy-pi-roam` 将 Nix GC 引用保留在 `~/.local/state/nix/profiles/pi-roam-deployment`，部署 `~/.config/systemd/user/pi-roam.service` 和 `~/.local/bin/pi-roam`。下一次主动执行 `just build-devbox` 也会包含同一个服务，但该命令会激活整个 System Manager/Home Manager，不是本服务部署的必要步骤。
 
 管理命令：

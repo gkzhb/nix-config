@@ -35,6 +35,9 @@ let
       builtins.elem "XDG_DATA_HOME=%h/.local/share" unit.Service.Environment
       && builtins.elem "XDG_RUNTIME_DIR=%t" unit.Service.Environment;
     scopedDeploymentExported = flake.packages.x86_64-linux.pi-roam-deployment == cfg.pi-roam.deployment;
+    scopedUnitLinks =
+      lib.hasInfix (builtins.unsafeDiscardStringContext "ln -s ${cfg.home-files}/.config/systemd/user/pi-roam.service") cfg.pi-roam.deployment.buildCommand
+      && lib.hasInfix (builtins.unsafeDiscardStringContext "${cfg.home-files}/.config/systemd/user/default.target.wants/pi-roam.service") cfg.pi-roam.deployment.buildCommand;
     otherServicesIntact =
       builtins.hasAttr "magpie" cfg.systemd.user.services
       && builtins.hasAttr "itsaplan-api" cfg.systemd.user.services;

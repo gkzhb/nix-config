@@ -65,6 +65,9 @@ let
     persistentBackup = builtins.any (lib.hasInfix "/itsaplan/backups") units.itsaplan-migrate.Service.Environment;
     keepExistingGateway = builtins.any (lib.hasInfix "--port 3000") units.newapi.Service.ExecStart;
     nativeTarget = cfg.systemd.user.targets.itsaplan.Install.WantedBy == [ "default.target" ];
+    scopedUnitLinks =
+      lib.hasInfix (builtins.unsafeDiscardStringContext "ln -s ${cfg.home-files}/.config/systemd/user/itsaplan-api.service") cfg.itsaplan.deployment.buildCommand
+      && lib.hasInfix (builtins.unsafeDiscardStringContext "${cfg.home-files}/.config/systemd/user/default.target.wants/") cfg.itsaplan.deployment.buildCommand;
     noDocker =
       builtins.all
         (name: !(builtins.any (lib.hasInfix "docker") (units.${name}.Service.ExecStart or [ ])))

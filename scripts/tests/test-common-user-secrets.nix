@@ -48,6 +48,12 @@ let
       inputs = flake.inputs;
       self = flake;
     }).flake.darwinConfigurations.gkzhb-MBP.config;
+  devbox =
+    (import ../../flake/hosts/system.nix { inputs = flake.inputs; }).flake.systemConfigs.devbox.config;
+  devboxHome = devbox.home-manager.users."zhanghaibin.zhb";
+  devboxSecret = devbox.sops.secrets.common-ntfy;
+  devboxFile = devboxHome.home.file.".pi/agent/ntfy.json";
+  devboxService = devbox.systemd.services."home-manager-zhanghaibin.zhb";
   secret = system.config.sops.secrets.common-ntfy;
   file = enabled.home.file.".pi/agent/ntfy.json";
   bad = mkHome {
@@ -57,6 +63,33 @@ let
   checks = {
     macBacksUpExistingFiles =
       mac.home-manager.backupFileExtension == "before-home-manager" && !mac.home-manager.overwriteBackup;
+    devboxNtfyEnabled = devboxHome.dotfiles.pi.ntfy.enable;
+    devboxSharedSecret =
+      builtins.baseNameOf devboxSecret.sopsFile == "common.yaml"
+      && devboxSecret.key == "ntfy"
+      && devboxSecret.format == "yaml";
+    devboxPrivateRuntimeSecret =
+      devboxSecret.path == "/run/secrets/common-ntfy"
+      && devboxSecret.owner == "zhanghaibin.zhb"
+      && devboxSecret.mode == "0400";
+    devboxExistingAgeIdentity =
+      devbox.sops.age.keyFile == "/home/zhanghaibin.zhb/.config/sops/age/keys.txt";
+    devboxRuntimeLink = lib.hasInfix devboxSecret.path devboxFile.source.buildCommand;
+    devboxNoPlaintextOrForcedOverwrite =
+      devboxFile.text == null
+      && !devboxFile.force
+      && !devboxFile.recursive
+      && !(devboxHome.dotfiles.homeLinks ? ".pi/agent/ntfy.json");
+    devboxBacksUpExistingFile =
+      devbox.home-manager.backupFileExtension == "before-home-manager"
+      && !devbox.home-manager.overwriteBackup;
+    devboxDecryptionBeforeHome =
+      builtins.elem "sops-install-secrets.service" devboxService.after
+      && builtins.elem "sops-install-secrets.service" devboxService.requires;
+    devboxChecksReadableSecret =
+      builtins.elem "checkLinkTargets" devboxHome.home.activation.checkNtfyConfig.before
+      && lib.hasInfix "! -r /run/secrets/common-ntfy" devboxHome.home.activation.checkNtfyConfig.data;
+    devboxModelProfilePreserved = devboxHome.dotfiles.pi.modelProfile == "byte";
     macNtfyEnabled = mac.home-manager.users.bytedance.dotfiles.pi.ntfy.enable;
     macSecretOwner = mac.sops.secrets.common-ntfy.owner == "bytedance";
     encryptedSharedSource = builtins.baseNameOf secret.sopsFile == "common.yaml";

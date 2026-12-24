@@ -24,7 +24,9 @@ Nix 只读取密文，sops-nix 在激活时解密完整 JSON，不把凭据拼�
 
 ## Home Manager 与主机接入
 
-当前 Mac 已接入。其他主机如需启用，在已导入 sops-nix 的系统配置中加入（按所在目录调整 import）：
+当前 Mac 和 devbox 的声明式配置已接入。devbox 通过 `hosts/devbox/modules/ntfy.nix` 导入共享密钥模块，`hosts/devbox/user.nix` 启用 `dotfiles.pi.ntfy.enable`；保留现有 age 身份、模型 profile 和其他密钥。Home Manager 服务显式依赖 sops 解密，并在激活前检查运行时文件可读。
+
+其他主机如需启用，在已导入 sops-nix 的系统配置中加入（按所在目录调整 import）：
 
 ```nix
 imports = [
@@ -44,9 +46,11 @@ dotfiles.pi.ntfy.enable = true;
 
 对 System Manager/NixOS 集成 Home Manager，应保证 Home Manager 服务在 `sops-install-secrets.service` 之后运行（按该主机实际 sops 服务名配置 `after` / `requires`），然后再验收链接目标可读。
 
+注意：`backupFileExtension` 只备份普通文件，**不自动接管外部软链接**。devbox 旧的 Itsaplan 定向部署链接曾导致 Home Manager 报 `would be clobbered`，与 ntfy 解密无关。修复办法见 [用户服务链接迁移](home-manager-unit-migration.md)。
+
 ## 现有文件与首次激活
 
-Darwin 的 Home Manager 配置使用 `backupFileExtension = "before-home-manager"`。首次接管已有普通文件时会改名为 `ntfy.json.before-home-manager`，不删除旧内容；该备份已经存在时停止，不覆盖备份。其他主机沿用其 Home Manager 备份策略。
+Darwin 的 Home Manager 配置使用 `backupFileExtension = "before-home-manager"`。首次接管已有普通文件时会改名为 `ntfy.json.before-home-manager`，不删除旧内容；该备份已经存在时停止，不覆盖备份。devbox 使用同样的备份后缀且不覆盖已有备份，避免直接删除当前普通 `ntfy.json`；其他主机沿用其 Home Manager 备份策略。
 
 仅构建或求值不会改变 HOME。当前会话针对性初始化的本机普通文件会在后续 Nix 激活时被正式接管；旧内容以带时间戳的 `.before-home-manager-<时间>` 后缀保留。备份仍可能含旧凭据，限制权限为 `0600`，确认不需要后自行删除。
 
@@ -57,6 +61,10 @@ just build-darwin gkzhb-MBP
 ```
 
 日后更新公共密钥后，在每台启用主机重新激活以更新其解密文件；已有受 Home Manager 管理的链接不会每次生成备份。
+
+devbox 的新配置仍需主动执行 `just build-devbox` 才会解密并由 Home Manager 接管链接。该命令会激活整台主机，不能当作无副作用的构建。最初仅修改和求值配置；后续用户执行主机激活后，SOPS 已安装运行时文件。2026-12-24 修复旧用户服务链接冲突并重试 Home Manager 后，`~/.pi/agent/ntfy.json` 已被正式接管，最终解析到 `/run/secrets.d/4/common-ntfy`（generation 路径会变化）。原文件保存在 `ntfy.json.before-home-manager`，已收紧为 `0600`；运行时密钥为用户所有、`0400`。首次切换前确认 `ntfy.json.before-home-manager` 不存在；完成后检查系统级 Home Manager 服务和链接目标。旧文件/备份可能含凭据，可先自行将权限收紧为 `0600`。
+
+共享 `common.yaml` 初始内容是占位配置；在使用前确认它已填写真实值。不要因链接存在就判断通知可用，也不要把本机旧凭据自动复制到共享文件。
 
 无需解密或激活的模块回归：
 

@@ -76,9 +76,13 @@ let
   deployment = pkgs.runCommand "itsaplan-user-deployment" { } ''
     mkdir -p "$out/units"
     ${lib.concatMapStringsSep "\n" (name: ''
-      cp ${config.xdg.configFile."systemd/user/${name}.service".source} "$out/units/${name}.service"
+      ln -s ${config.home-files}/.config/systemd/user/${name}.service "$out/units/${name}.service"
     '') managed}
-    cp ${config.xdg.configFile."systemd/user/itsaplan.target".source} "$out/units/itsaplan.target"
+    ln -s ${config.home-files}/.config/systemd/user/itsaplan.target "$out/units/itsaplan.target"
+    mkdir -p "$out/wants"
+    for name in itsaplan.target itsaplan-secrets.service postgres.service rustfs.service; do
+      ln -s ${config.home-files}/.config/systemd/user/default.target.wants/"$name" "$out/wants/$name"
+    done
   '';
 in
 {

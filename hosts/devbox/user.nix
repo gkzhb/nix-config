@@ -10,6 +10,7 @@
     root = "${config.home.homeDirectory}/nix-config/dotfiles";
     pi = {
       enable = true;
+      ntfy.enable = true;
       modelProfile = "byte";
       defaultProvider = "byte";
       defaultModel = "gpt-6.1-sol";

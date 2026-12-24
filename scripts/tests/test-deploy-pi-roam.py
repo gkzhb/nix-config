@@ -36,7 +36,12 @@ if name == 'nix':
     profile = Path(sys.argv[sys.argv.index('--out-link') + 1])
     (profile / 'units').mkdir(parents=True)
     (profile / 'bin').mkdir()
-    (profile / 'units/pi-roam.service').write_text('[Unit]\\n')
+    hm = profile.parent / 'fixture-home-manager-files/.config/systemd/user'
+    hm.mkdir(parents=True)
+    (hm / 'pi-roam.service').write_text('[Unit]\\n')
+    (profile / 'units/pi-roam.service').symlink_to(hm / 'pi-roam.service')
+    (profile / 'wants').mkdir()
+    (profile / 'wants/pi-roam.service').symlink_to(hm / 'pi-roam.service')
     (profile / 'bin/pi-roam').write_text('')
     shutil.copyfile(sys.argv[0], profile / 'bin/prepare-config')
     (profile / 'bin/prepare-config').chmod(0o755)
@@ -69,6 +74,12 @@ if name == 'systemctl' and 'is-active' in sys.argv and os.getenv('FAIL_SERVICE')
                              for call in calls for arg in call))
         self.assertTrue(any("--noproxy" in call and "http://127.0.0.1:8799/" in call for call in calls))
         self.assertLess(calls.index(["prepare-config"]), calls.index(["systemctl", "--user", "restart", "pi-roam.service"]))
+
+    def test_scoped_unit_remains_home_manager_recognizable(self):
+        result = self.run_deploy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        target = os.readlink(self.home / ".config/systemd/user/pi-roam.service")
+        self.assertIn("-home-manager-files/", target)
 
     def test_config_preparation_failure_does_not_activate(self):
         self.env["FAIL_PREPARE"] = "1"
@@ -119,7 +130,10 @@ if name == 'systemctl' and 'is-active' in sys.argv and os.getenv('FAIL_SERVICE')
                 self.assertNotEqual(result.returncode, 0)
                 self.assertNotIn("Pi Roam is ready", result.stdout)
                 self.env.pop(variable)
-                shutil.rmtree(self.home / ".local/state/nix/profiles/pi-roam-deployment")
+                shutil.rmtree(self.home / ".local/state/nix/profiles/pi-roam-deployment", ignore_errors=True)
+                shutil.rmtree(self.home / ".config/systemd", ignore_errors=True)
+                (self.home / ".local/bin/pi-roam").unlink(missing_ok=True)
+                shutil.rmtree(self.home / ".local/state/nix/profiles/fixture-home-manager-files", ignore_errors=True)
 
 
 if __name__ == "__main__":

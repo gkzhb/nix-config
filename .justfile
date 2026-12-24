@@ -120,6 +120,10 @@ edit-secrets:
 test-justfile:
     python3 scripts/tests/test-justfile.py
 
+# Test scoped user-unit adoption without real HOME or service changes.
+test-home-manager-unit-migration:
+    python3 -B scripts/tests/test-migrate-scoped-user-units.py
+
 # Test Pi settings sync and Shepherdr rendering in temporary directories; no activation.
 test-pi-settings:
     python3 scripts/tests/test-pi-sync-settings.py
