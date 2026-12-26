@@ -444,6 +444,7 @@
     nodejs
     pnpm
     neovim
+    winc
     git
     fish
     btop

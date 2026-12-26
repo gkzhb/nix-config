@@ -52,6 +52,7 @@ in
             itsaplan
             speed-test-rs
             pi-roam
+            winc
             ;
           pi-roam-deployment =
             (import ./hosts/system.nix { inherit inputs; })

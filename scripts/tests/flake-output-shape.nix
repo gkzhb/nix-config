@@ -59,7 +59,10 @@ let
                 "browseros-neo"
                 "itsaplan"
                 "itsaplan-deployment"
+                "pi-roam"
+                "pi-roam-deployment"
                 "speed-test-rs"
+                "winc"
               ]
             else
               [ ]
