@@ -54,6 +54,11 @@ let
   devboxSecret = devbox.sops.secrets.common-ntfy;
   devboxFile = devboxHome.home.file.".pi/agent/ntfy.json";
   devboxService = devbox.systemd.services."home-manager-zhanghaibin.zhb";
+  local = flake.nixosConfigurations.zhb-nixos.config;
+  localHome = local.home-manager.users.zhb;
+  localSecret = local.sops.secrets.common-ntfy;
+  localFile = localHome.home.file.".pi/agent/ntfy.json";
+  localService = local.systemd.services.home-manager-zhb;
   secret = system.config.sops.secrets.common-ntfy;
   file = enabled.home.file.".pi/agent/ntfy.json";
   bad = mkHome {
@@ -90,6 +95,30 @@ let
       builtins.elem "checkLinkTargets" devboxHome.home.activation.checkNtfyConfig.before
       && lib.hasInfix "! -r /run/secrets/common-ntfy" devboxHome.home.activation.checkNtfyConfig.data;
     devboxModelProfilePreserved = devboxHome.dotfiles.pi.modelProfile == "byte";
+    localNtfyEnabled = localHome.dotfiles.pi.ntfy.enable;
+    localPrivateSharedSecret =
+      builtins.baseNameOf localSecret.sopsFile == "common.yaml"
+      && localSecret.key == "ntfy"
+      && localSecret.path == "/run/secrets/common-ntfy"
+      && localSecret.owner == "zhb"
+      && localSecret.mode == "0400"
+      && local.sops.age.keyFile == "/home/zhb/.config/sops/age/keys.txt";
+    localSafeRuntimeLink =
+      lib.hasInfix localSecret.path localFile.source.buildCommand
+      && localFile.text == null
+      && !localFile.force
+      && local.home-manager.backupFileExtension == "before-home-manager"
+      && !local.home-manager.overwriteBackup;
+    localDecryptionBeforeHome =
+      if local.sops.useSystemdActivation then
+        builtins.elem "sops-install-secrets.service" localService.after
+        && builtins.elem "sops-install-secrets.service" localService.requires
+      else
+        lib.hasInfix "sops-install-secrets" local.system.activationScripts.setupSecrets.text
+        && !(builtins.elem "sops-install-secrets.service" localService.requires);
+    localChecksReadableSecret =
+      builtins.elem "checkLinkTargets" localHome.home.activation.checkNtfyConfig.before
+      && lib.hasInfix localSecret.path localHome.home.activation.checkNtfyConfig.data;
     macNtfyEnabled = mac.home-manager.users.bytedance.dotfiles.pi.ntfy.enable;
     macSecretOwner = mac.sops.secrets.common-ntfy.owner == "bytedance";
     encryptedSharedSource = builtins.baseNameOf secret.sopsFile == "common.yaml";

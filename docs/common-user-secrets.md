@@ -6,7 +6,7 @@
 
 - 当前包含 `ntfy`：一个加密的完整 JSON 字符串，字段为 `server`、`topic`、`token`、`timeoutMs`。
 - `server` 是 HTTPS 服务根 URL（不带 topic 路径）；`topic` 必填，API key 填入 `token`。
-- 初始值为 `https://ntfy.example.invalid` 和 `REPLACE_ME`，必须修改后才能通知。没有迁移旧配置的凭据。
+- 若仍使用初始占位值（如 `https://ntfy.example.invalid` 或 `REPLACE_ME`），必须先替换才能通知。不要将某台主机的本地凭据自动复制到共享文件。
 - `.sops.yaml` 仅对 `common.yaml` 授权 admin、zhb-nixos、gkzhb-MBP、gkzhb-vps、devbox 的现有 age 公钥，不扩大其他文件的解密范围。
 - 没有单独 age 公钥的主机（例如 mido）或新增用户，应先配置其密钥，再为这个公共文件加入 recipient 并运行 `sops updatekeys secrets/common.yaml`。
 
@@ -24,7 +24,7 @@ Nix 只读取密文，sops-nix 在激活时解密完整 JSON，不把凭据拼�
 
 ## Home Manager 与主机接入
 
-当前 Mac 和 devbox 的声明式配置已接入。devbox 通过 `hosts/devbox/modules/ntfy.nix` 导入共享密钥模块，`hosts/devbox/user.nix` 启用 `dotfiles.pi.ntfy.enable`；保留现有 age 身份、模型 profile 和其他密钥。Home Manager 服务显式依赖 sops 解密，并在激活前检查运行时文件可读。
+当前 Mac、devbox 和 zhb-nixos 的声明式配置已接入。devbox 通过 `hosts/devbox/modules/ntfy.nix` 导入共享密钥模块，`hosts/devbox/user.nix` 启用 `dotfiles.pi.ntfy.enable`；保留现有 age 身份、模型 profile 和其他密钥。Home Manager 服务显式依赖 sops 解密，并在激活前检查运行时文件可读。
 
 其他主机如需启用，在已导入 sops-nix 的系统配置中加入（按所在目录调整 import）：
 
@@ -44,7 +44,7 @@ dotfiles.pi.ntfy.enable = true;
 
 不要求启用 Pi 模型 profile 同步。Home Manager 将 `~/.pi/agent/ntfy.json` 链接至运行时 secret，其他 Pi 配置、凭据与安装目录保持不变。
 
-对 System Manager/NixOS 集成 Home Manager，应保证 Home Manager 服务在 `sops-install-secrets.service` 之后运行（按该主机实际 sops 服务名配置 `after` / `requires`），然后再验收链接目标可读。
+对使用 systemd 解密的 System Manager/NixOS 主机，Home Manager 服务应在 `sops-install-secrets.service` 之后运行，并通过 `after` / `requires` 声明依赖。zhb-nixos 当前由 NixOS 的 `setupSecrets` 激活脚本解密，不需要依赖不存在的服务；Home Manager 会在接管文件前检查运行时密钥可读。
 
 注意：`backupFileExtension` 只备份普通文件，**不自动接管外部软链接**。devbox 旧的 Itsaplan 定向部署链接曾导致 Home Manager 报 `would be clobbered`，与 ntfy 解密无关。修复办法见 [用户服务链接迁移](home-manager-unit-migration.md)。
 
@@ -64,7 +64,9 @@ just build-darwin gkzhb-MBP
 
 devbox 的新配置仍需主动执行 `just build-devbox` 才会解密并由 Home Manager 接管链接。该命令会激活整台主机，不能当作无副作用的构建。最初仅修改和求值配置；后续用户执行主机激活后，SOPS 已安装运行时文件。2026-12-24 修复旧用户服务链接冲突并重试 Home Manager 后，`~/.pi/agent/ntfy.json` 已被正式接管，最终解析到 `/run/secrets.d/4/common-ntfy`（generation 路径会变化）。原文件保存在 `ntfy.json.before-home-manager`，已收紧为 `0600`；运行时密钥为用户所有、`0400`。首次切换前确认 `ntfy.json.before-home-manager` 不存在；完成后检查系统级 Home Manager 服务和链接目标。旧文件/备份可能含凭据，可先自行将权限收紧为 `0600`。
 
-共享 `common.yaml` 初始内容是占位配置；在使用前确认它已填写真实值。不要因链接存在就判断通知可用，也不要把本机旧凭据自动复制到共享文件。
+zhb-nixos 使用 `sudo just build-zhb` 激活。首次切换前确认 `~/.pi/agent/ntfy.json.before-home-manager` 不存在，并将现有普通 `ntfy.json` 权限收紧为 `0600`，避免其备份保留较宽的权限。如果现有配置的服务器或令牌与共享配置不同，激活后 Pi 将使用共享配置，原普通文件仍保存在备份中。
+
+不要仅凭链接存在就判断通知可用。
 
 无需解密或激活的模块回归：
 

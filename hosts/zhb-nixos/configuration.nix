@@ -14,6 +14,7 @@
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
     ./telegraf.nix
+    (import ../../modules/sops/common-user-secrets.nix { user = "zhb"; })
   ];
 
   # The boot activation decrypts sops secrets using an age key under /home.
@@ -68,6 +69,12 @@
     settings.Manager.DefaultTimeoutStopSec = "25s";
     user.settings.Manager.DefaultTimeoutStopSec = "15s";
     services = {
+      # By default NixOS decrypts secrets in setupSecrets before services run.
+      # Only depend on the unit when sops-nix uses systemd activation.
+      home-manager-zhb = lib.mkIf config.sops.useSystemdActivation {
+        after = [ "sops-install-secrets.service" ];
+        requires = [ "sops-install-secrets.service" ];
+      };
       rustfs.unitConfig.RequiresMountsFor = [ "/data/rustfs" ];
       # use local athens
       nix-daemon.environment = {

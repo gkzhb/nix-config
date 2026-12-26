@@ -43,6 +43,12 @@ in
     homeDirectory = "/home/zhb";
     stateVersion = "26.11";
     packages = [ dsh ];
+    activation.checkNtfyConfig = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+      if [[ ! -r ${lib.escapeShellArg config.dotfiles.pi.ntfy.secretPath} ]]; then
+        echo "Decrypted ntfy config is unavailable; check sops-nix activation." >&2
+        exit 1
+      fi
+    '';
   };
 
   dotfiles = {
@@ -50,6 +56,7 @@ in
     root = "${config.home.homeDirectory}/nix-config/dotfiles";
     pi = {
       enable = true;
+      ntfy.enable = true;
       modelProfile = "newapi";
       defaultProvider = "newapi";
       defaultModel = "gpt-6.2-sol";
