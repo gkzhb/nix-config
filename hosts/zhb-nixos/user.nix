@@ -42,7 +42,10 @@ in
     username = "zhb";
     homeDirectory = "/home/zhb";
     stateVersion = "26.11";
-    packages = [ dsh ];
+    packages = [
+      dsh
+      pkgs.pi-roam
+    ];
     activation.checkNtfyConfig = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
       if [[ ! -r ${lib.escapeShellArg config.dotfiles.pi.ntfy.secretPath} ]]; then
         echo "Decrypted ntfy config is unavailable; check sops-nix activation." >&2
@@ -86,6 +89,34 @@ in
       Restart = "on-failure";
       RestartSec = "5s";
       UMask = "0077";
+    };
+  };
+
+  # Roam reads its own models.json, but uses the same model format as Pi CLI.
+  # Keep the profile shared; the NewAPI key is only an environment reference.
+  xdg.configFile."pi/server/default/models.json".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.dotfiles.root}/.pi/agent/model-profiles/${config.dotfiles.pi.modelProfile}.json";
+
+  systemd.user.services.pi-roam = {
+    Unit.Description = "Pi Roam workspace server";
+    Install.WantedBy = [ "default.target" ];
+    Service = {
+      Type = "exec";
+      # Keep the loopback server in the foreground; systemd owns its lifecycle.
+      ExecStart = "${lib.getExe pkgs.pi-roam} server --pi default --port 8799";
+      WorkingDirectory = "%h";
+      Environment = [
+        "HOME=%h"
+        "PATH=%h/.nix-profile/bin:%h/.local/bin:/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin"
+      ];
+      # An intentional exit from the UI can also request a restart.
+      Restart = "always";
+      RestartSec = "5s";
+      TimeoutStopSec = "60s";
+      KillMode = "control-group";
+      UMask = "0077";
+      NoNewPrivileges = true;
+      RestrictSUIDSGID = true;
     };
   };
 

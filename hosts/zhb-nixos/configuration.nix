@@ -9,6 +9,11 @@
   ...
 }:
 
+let
+  certDomain = "zhb.h.gkzhb.top";
+  piRoamHost = "pi.${certDomain}";
+  acmeUnit = "acme-order-renew-${certDomain}";
+in
 {
   imports = [
     # Include the results of the hardware scan.
@@ -30,6 +35,10 @@
       sopsFile = ../../secrets/share.yaml;
       mode = "0400";
     };
+    secrets."acme/cloudflare-dns-token" = {
+      owner = "root";
+      restartUnits = [ "${acmeUnit}.service" ];
+    };
     secrets."rustfs/access_key" = {
       restartUnits = [ "rustfs.service" ];
     };
@@ -42,6 +51,20 @@
         RUSTFS_ACCESS_KEY=${config.sops.placeholder."rustfs/access_key"}
         RUSTFS_SECRET_KEY=${config.sops.placeholder."rustfs/secret_key"}
       '';
+    };
+  };
+
+  security.acme = {
+    acceptTerms = true;
+    certs.${certDomain} = {
+      email = "gkzhb98@gmail.com";
+      extraDomainNames = [ "*.${certDomain}" ];
+      dnsProvider = "cloudflare";
+      # The LAN resolver is authoritative for a private h.gkzhb.top zone.
+      # ACME must discover the public Cloudflare zone gkzhb.top instead.
+      dnsResolver = "1.1.1.1:53";
+      group = config.services.nginx.group;
+      credentialFiles.CF_DNS_API_TOKEN_FILE = config.sops.secrets."acme/cloudflare-dns-token".path;
     };
   };
 
@@ -74,6 +97,16 @@
       home-manager-zhb = lib.mkIf config.sops.useSystemdActivation {
         after = [ "sops-install-secrets.service" ];
         requires = [ "sops-install-secrets.service" ];
+      };
+      ${acmeUnit} = {
+        # Let’s Encrypt is reachable through the local proxy on this host.
+        environment.HTTPS_PROXY = "http://127.0.0.1:10881";
+        wants = [ "v2raya.service" ];
+        after = [
+          "v2raya.service"
+        ]
+        ++ lib.optional config.sops.useSystemdActivation "sops-install-secrets.service";
+        requires = lib.optional config.sops.useSystemdActivation "sops-install-secrets.service";
       };
       rustfs.unitConfig.RequiresMountsFor = [ "/data/rustfs" ];
       # use local athens
@@ -239,6 +272,53 @@
     };
 
     tailscale.enable = true;
+    nginx = {
+      enable = true;
+      virtualHosts =
+        let
+          listenAddresses = [
+            "0.0.0.0"
+            "[::]"
+          ];
+          privateLogs = ''
+            # Sign-in and invite URLs can carry credentials.
+            access_log off;
+            error_log /dev/null;
+            if ($host != ${piRoamHost}) { return 404; }
+          '';
+        in
+        {
+          pi-roam-http = {
+            serverName = piRoamHost;
+            inherit listenAddresses;
+            extraConfig = privateLogs + ''
+              return 301 https://${piRoamHost}$request_uri;
+            '';
+          };
+          ${piRoamHost} = {
+            inherit listenAddresses;
+            onlySSL = true;
+            useACMEHost = certDomain;
+            extraConfig = privateLogs + ''
+              client_max_body_size 100m;
+            '';
+            locations."/" = {
+              proxyPass = "http://127.0.0.1:8799";
+              proxyWebsockets = true;
+              recommendedProxySettings = false;
+              extraConfig = ''
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $remote_addr;
+                proxy_set_header X-Forwarded-Proto $scheme;
+                proxy_buffering off;
+                proxy_read_timeout 3600s;
+                proxy_send_timeout 300s;
+              '';
+            };
+          };
+        };
+    };
     fail2ban = {
       enable = true;
       jails.sshd.settings = {
@@ -529,6 +609,10 @@
 
   networking.firewall = {
     enable = true;
+    allowedTCPPorts = [
+      80
+      443
+    ];
     interfaces.tailscale0.allowedTCPPorts = [ 3080 ];
     # Trust these IPv4 source ranges for all inbound protocols and ports.
     # 100.64.0.0/24 covers only 100.64.0.x, not the full Tailscale /10 range.

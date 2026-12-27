@@ -1,6 +1,47 @@
-# Pi Roam on devbox
+# Pi Roam
 
-## 安装脚本分析
+## zhb-nixos
+
+`hosts/zhb-nixos/user.nix` 为 `zhb` 安装同一个固定版本，并启用 `pi-roam.service`（`systemd --user`）。服务随用户会话启动，只监听 <http://127.0.0.1:8799/>；不会开启 linger、配置反向代理或注册 Radius。它使用用户自己的配置和数据目录，无需 devbox 的 `/var/lib` 配置目录。
+
+常规配置更新使用 `sudo just build-zhb`。首次定向部署未切换整机：unit 和 wants 链接直接指向 Home Manager 的 `home-files`，由 `~/.local/state/nix/profiles/pi-roam-zhb-nixos-home-files` 保留 GC 引用。整机切换成功后，确认 `/etc/profiles/per-user/zhb/bin/pi-roam` 已存在且服务正常，即可删除定向部署留下的 `~/.local/bin/pi-roam` 和上述 GC 链接。
+
+CLI 已可从 `~/.local/bin/pi-roam` 调用，整机激活后也由 Home Manager 安装到用户 profile。以 `zhb` 在可信终端运行 `pi-roam`（不加参数）获取首次登录的 owner link；请在本机浏览器打开该链接，不要粘贴到聊天或日志。已登录后，可以在 **Public address → Sign in another device** 创建其他设备的一次性登录链接。用 `systemctl --user status pi-roam.service` 查看状态时也请避免分享日志中的凭据。
+
+### NewAPI 模型
+
+Roam 的 `~/.config/pi/server/default/models.json` 和 Pi CLI 共用 `dotfiles/.pi/agent/model-profiles/newapi.json`。一次导入整个 `newapi` 供应商：沿用 `https://newapi.gkzhb.top/v1`、`openai-completions` 和每个模型的上下文、输出上限、输入类型、推理级别等参数。模型不需要逐个在网页添加；以后只改共用 profile，再用 `pi-roam config check` 验证。Roam 的通用兼容供应商不会自动从 `/v1/models` 拉目录，也不会继承 Pi CLI 的默认模型设置；在 Roam 的 **Session defaults** 中可一次性选择 `newapi/gpt-6.2-sol`。
+
+Profile 只引用 `$NEWAPI_API_KEY`，不要把 token 写入 JSON 或 Nix 配置。Roam 从用户登录环境读取该变量，不复制 CLI 的 `auth.json`。
+
+### HTTPS 入口
+
+<https://pi.zhb.h.gkzhb.top/> 由 Nginx 在 TCP 443 反代 `127.0.0.1:8799`，支持 WebSocket 和流式响应。TCP 80 只跳转到 HTTPS；80/443 不限制来源 IP，8799 仍仅监听回环。DNS 记录保持 **DNS only**，当前解析到 Tailscale 地址 `100.64.0.16`；能否访问仍由客户端路由和 Tailscale ACL 决定。
+
+1. 在 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 创建只限 `gkzhb.top` 区域的 API token：权限为 **Zone → DNS → Edit** 与 **Zone → Zone → Read**。不要使用 Global API Key，或把 token 发到聊天。ACME 请求走本机 v2rayA，若设置 token 的来源 IP 限制，要允许该代理实际的出口地址。
+2. 从仓库根目录运行 `sops secrets/zhb_nixos.yaml`，保留原有内容，新增以下 YAML 结构并将占位符换成实际 token。保存退出后只提交加密文件；缺少该键时先不要切换系统配置。
+
+   ```yaml
+   acme:
+     cloudflare-dns-token: "<Cloudflare API token>"
+   ```
+
+3. 运行 `sudo just build-zhb`。NixOS ACME（lego）通过 Cloudflare DNS-01 为 `zhb.h.gkzhb.top` 和 `*.zhb.h.gkzhb.top` 签发同一张 Let’s Encrypt 证书并自动续期，成功后重载 Nginx。ACME 单独使用 `1.1.1.1:53` 找到公网 `gkzhb.top` 区域，避开内网 `h.gkzhb.top` 的同名 DNS 区；不改系统 DNS。无需安装 Certbot 或向验证服务器开放 80。首次签发完成前可能暂时提供自签名证书，请不要忽略证书告警登录。
+4. 从本机 `http://127.0.0.1:8799/` 登录 Roam，在 **Coding → Settings → Global → Public address → Host names** 添加 `pi.zhb.h.gkzhb.top`（只填域名）。HTTPS 与 Roam 的 Host 校验是独立的；不登记时后端仍返回 403。
+
+检查命令（不使用 `-k`，验证证书）：
+
+```sh
+systemctl status acme-order-renew-zhb.h.gkzhb.top.service
+curl --noproxy '*' -I http://pi.zhb.h.gkzhb.top/  # 应跳转到 HTTPS
+curl --noproxy '*' -I https://pi.zhb.h.gkzhb.top/ # 签发且登记域名后应返回 200
+```
+
+## devbox
+
+下文的 `just deploy-pi-roam`、专用配置目录和代理只用于 devbox。
+
+### 安装脚本分析
 
 审阅地址：<https://pi.dev/roam/install.sh>（2026-12-23），脚本 1,739 行、64,123 字节，SHA-256：
 

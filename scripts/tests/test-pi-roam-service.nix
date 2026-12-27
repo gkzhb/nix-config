@@ -1,11 +1,92 @@
-# Evaluate the real devbox package and service without activation or secrets.
+# Evaluate the real Pi Roam package and both hosts without activation or secrets.
 let
   flake = builtins.getFlake ("path:" + toString ../..);
   inherit (flake.inputs.nixpkgs) lib;
   cfg = flake.systemConfigs.devbox.config.home-manager.users."zhanghaibin.zhb";
   package = flake.packages.x86_64-linux.pi-roam;
   unit = cfg.systemd.user.services.pi-roam;
+  desktopCfg = flake.nixosConfigurations.zhb-nixos.config;
+  desktopUser = desktopCfg.home-manager.users.zhb;
+  desktopUnit = desktopUser.systemd.user.services.pi-roam;
+  nginx = desktopCfg.services.nginx;
+  hostname = "pi.zhb.h.gkzhb.top";
+  piVhost = nginx.virtualHosts.${hostname};
+  httpVhost = nginx.virtualHosts.pi-roam-http;
+  piProxy = piVhost.locations."/";
+  firewall = desktopCfg.networking.firewall;
+  acme = desktopCfg.security.acme;
+  certName = "zhb.h.gkzhb.top";
+  cert = acme.certs.${certName};
+  cfToken = desktopCfg.sops.secrets."acme/cloudflare-dns-token";
+  renewUnit = "acme-order-renew-${certName}";
+  renewService = desktopCfg.systemd.services.${renewUnit};
+  allAddresses = [
+    "0.0.0.0"
+    "[::]"
+  ];
   checks = {
+    desktopHttpsProxy =
+      nginx.enable
+      && piVhost.listenAddresses == allAddresses
+      && piVhost.onlySSL
+      && piVhost.useACMEHost == certName
+      && piProxy.proxyPass == "http://127.0.0.1:8799"
+      && piProxy.proxyWebsockets
+      && lib.hasInfix "proxy_set_header Host $host;" piProxy.extraConfig
+      && lib.hasInfix "proxy_set_header X-Forwarded-Proto $scheme;" piProxy.extraConfig
+      && lib.hasInfix "proxy_buffering off;" piProxy.extraConfig;
+    desktopHttpRedirect =
+      httpVhost.listenAddresses == allAddresses
+      && httpVhost.serverName == hostname
+      && httpVhost.locations == { }
+      && lib.hasInfix "return 301 https://${hostname}$request_uri;" httpVhost.extraConfig
+      && lib.hasInfix "access_log off;" httpVhost.extraConfig;
+    desktopProxyOpenToAllIp =
+      builtins.all (port: builtins.elem port firewall.allowedTCPPorts) [
+        80
+        443
+      ]
+      && !(builtins.elem 8799 firewall.allowedTCPPorts)
+      && lib.hasInfix "if ($host != ${hostname})" piVhost.extraConfig
+      && !(lib.hasInfix "$server_addr" piVhost.extraConfig)
+      && !(lib.hasInfix "deny " piVhost.extraConfig);
+    desktopAcmeDnsChallenge =
+      acme.acceptTerms
+      && cert.dnsProvider == "cloudflare"
+      && cert.domain == certName
+      && cert.extraDomainNames == [ "*.${certName}" ]
+      && cert.dnsResolver == "1.1.1.1:53"
+      && cert.webroot == null
+      && cert.group == nginx.group
+      && builtins.elem "nginx.service" cert.reloadServices
+      && desktopCfg.systemd.timers."acme-renew-${certName}".timerConfig.Unit == "${renewUnit}.service";
+    desktopAcmeCredential =
+      cfToken.owner == "root"
+      && cfToken.mode == "0400"
+      && cert.credentialFiles.CF_DNS_API_TOKEN_FILE == cfToken.path
+      && cert.environmentFile == null
+      && builtins.elem "CF_DNS_API_TOKEN_FILE:${cfToken.path}" renewService.serviceConfig.LoadCredential
+      && builtins.elem "${renewUnit}.service" cfToken.restartUnits
+      && builtins.elem "v2raya.service" renewService.after
+      && renewService.environment.HTTPS_PROXY == "http://127.0.0.1:10881";
+    desktopUserOnly =
+      desktopUser.home.username == "zhb"
+      && !(desktopCfg.systemd.services ? pi-roam)
+      && !(desktopUnit.Service ? User)
+      && desktopUnit.Install.WantedBy == [ "default.target" ];
+    desktopUsesPinnedPackage =
+      builtins.any (p: p.outPath == package.outPath) desktopUser.home.packages
+      && desktopUnit.Service.Type == "exec"
+      && desktopUnit.Service.ExecStart == [ "${lib.getExe package} server --pi default --port 8799" ];
+    desktopUserConfig =
+      builtins.all (v: !(lib.hasPrefix "XDG_CONFIG_HOME=" v)) desktopUnit.Service.Environment
+      && !(desktopUser.xdg.configFile ? "pi/server/default/pi.json");
+    desktopSharesPiModelProfile =
+      desktopUser.dotfiles.pi.modelProfile == "newapi"
+      &&
+        desktopUser.xdg.configFile."pi/server/default/models.json".source
+        == desktopUser.home.file.".pi/agent/models.json".source;
+    desktopRestart = desktopUnit.Service.Restart == "always" && desktopUnit.Service.UMask == "0077";
     pinnedRelease = package.version == "1.10.0-build.${package.release.build}";
     pinnedSources = builtins.all (p: builtins.stringLength p.sha256 == 64) (
       [
