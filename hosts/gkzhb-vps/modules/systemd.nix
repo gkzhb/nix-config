@@ -184,7 +184,9 @@ in
 
     docker-librechat = {
       description = "LibreChat AI chat frontend (docker compose)";
-      wantedBy = [ "system-manager.target" ];
+      # Manual only: no boot dependency and no restart during activation.
+      wantedBy = [ ];
+      serviceConfig.X-RestartIfChanged = false;
       wants = [ "docker.service" ];
       after = [
         "network.target"
