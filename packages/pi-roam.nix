@@ -8,7 +8,12 @@
 }:
 let
   release = builtins.fromJSON (builtins.readFile ./pi-roam-release.json);
-  system = "linux-x64";
+  system =
+    {
+      x86_64-linux = "linux-x64";
+      aarch64-darwin = "darwin-arm64";
+    }
+    .${stdenvNoCC.hostPlatform.system};
   fetchPiece =
     piece:
     fetchurl {
@@ -23,8 +28,8 @@ stdenvNoCC.mkDerivation {
   pname = "pi-roam";
   version = "1.10.0-build.${release.build}";
   dontUnpack = true;
-  nativeBuildInputs = [ autoPatchelfHook ];
-  buildInputs = [
+  nativeBuildInputs = lib.optionals stdenvNoCC.hostPlatform.isLinux [ autoPatchelfHook ];
+  buildInputs = lib.optionals stdenvNoCC.hostPlatform.isLinux [
     gcc.cc.lib
     zlib
   ];
@@ -49,7 +54,7 @@ stdenvNoCC.mkDerivation {
   # Foreign ELF daemons must remain usable on the remote system, not rewritten
   # with this host's Nix loader. Patch only binaries executed on this machine.
   dontAutoPatchelf = true;
-  postFixup = ''
+  postFixup = lib.optionalString stdenvNoCC.hostPlatform.isLinux ''
     autoPatchelf "$out/lib/pi-roam/node/bin" \
       "$out/lib/pi-roam/pi-env/pi-env-${system}"
   '';
@@ -58,7 +63,10 @@ stdenvNoCC.mkDerivation {
   meta = {
     description = "Pi Roam agentic workspace server (official pinned release)";
     homepage = "https://pi.dev/roam";
-    platforms = [ "x86_64-linux" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-darwin"
+    ];
     mainProgram = "pi-roam";
     sourceProvenance = with lib.sourceTypes; [
       binaryNativeCode

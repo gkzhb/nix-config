@@ -1,5 +1,38 @@
 # Pi Roam
 
+## gkzhb-MBP（macOS）
+
+本机使用同一个固定发布版本，`packages/pi-roam.nix` 为 Apple Silicon 选择官方 Darwin Node/esbuild，不执行 Linux ELF 修补。`hosts/gkzhb-mbp/user.nix` 安装 CLI，并让 Roam 与 Pi CLI 共用本机的 **Magpie** 模型目录；不复制 `auth.json`，也不修改 CLI 默认模型。
+
+`hosts/gkzhb-mbp/services.nix` 声明 `org.nixos.pi-roam` launchd 用户服务，前台运行 `pi-roam server --pi default --port 8798`，随用户登录启动、退出后自动重启。只监听 <http://127.0.0.1:8798/>；没有配置公网入口、Radius 或系统级 daemon。它与当前 Unix 用户共享文件权限，不是隔离沙箱。
+
+launchd 服务显式声明工具环境，不自动继承交互式 fish。工具 PATH 优先 Nix 管理的 Node 24，随后包含用户 / 系统 Nix profile、现有 NVM `v24.21.0/bin`（用于 `bytedcli` 等全局 CLI）、pnpm、Homebrew、Rustup/Cargo、Bun/Go、用户 scripts 与 Emacs 路径。升级 NVM 全局 CLI 安装目录时需同步该路径；不要让 Homebrew 的其他 Node 大版本抢先。`PNPM_HOME` 与 fish 配置一致，并声明 fish、`en_US.UTF-8`、`LESSCHARSET`、`EDITOR=nvim`、`PAGER=less` 和现有 CA 证书路径。
+
+这些变量仅用于本机工具，不把 API Key、代理凭据或 shell 全量环境注入服务；不设置全局 `NODE_OPTIONS`。`pi.shell-env` 的登录 shell 读取只供模型供应商 `$变量` 配置使用，不会改变服务器或 bash 工具的环境。修改 Nix 声明后，正在运行的服务仍使用旧环境，直到正常激活并由 launchd 重新启动。
+
+**部署和配置更新统一使用 `just build-darwin gkzhb-MBP`**（需要 sudo 授权），由 nix-darwin 生成、部署并激活 launchd 服务，由集成 Home Manager 安装 CLI 与模型链接。不要手工生成/修改 plist，或以包构建、临时链接、定向部署代替 nix-darwin 激活；遇到构建或授权阻塞时先报告，不绕过。
+
+历史首次安装采用了手工定向部署，当前尚未执行整机 nix-darwin 激活：固定包以 `~/.local/state/nix/profiles/pi-roam-gkzhb-MBP-package` 保留 GC 引用，CLI 位于 `~/.local/bin/pi-roam`，plist 由 Nix 求值结果手工生成。这不是今后的部署方式。正常激活成功后，确认 `/etc/profiles/per-user/bytedance/bin/pi-roam` 已存在、服务使用新 generation 的包，再清理临时 CLI 链接和 GC 引用；接管成功前不要删除运行所需的引用。
+
+管理命令（不要用上游 `pi-roam start/restart` 再启动另一份 supervisor）：
+
+```sh
+launchctl print gui/$(id -u)/org.nixos.pi-roam
+launchctl kickstart -k gui/$(id -u)/org.nixos.pi-roam
+# 停止当前服务；plist 保留时下次登录仍会启动
+launchctl bootout gui/$(id -u)/org.nixos.pi-roam
+# 再次启动
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.nixos.pi-roam.plist
+pi-roam config check
+curl --noproxy '*' -I http://127.0.0.1:8798/
+```
+
+首次登录：在自己的可信终端运行 **`pi-roam`**（无参数），打开它显示的 owner link。不要把链接粘贴到聊天或日志报告；`~/Library/Logs/pi-roam*.log` 也可能包含凭据。Magpie 需要保持运行（`http://127.0.0.1:3425/v1`），在 Roam 的 **Session defaults** 选择模型；不会自动继承 Pi CLI 默认模型。
+
+2026-12-28 本机定向安装并启动成功：CLI `1.10.0`，`org.nixos.pi-roam` 为 running，TCP 仅监听 `127.0.0.1:8798`，HTTP `200`，模型配置读取共享 Magpie profile。Mac 定向 Nix 检查 10/10、命令路由 25/25、部署脚本 8/8 通过；跨主机综合 Nix 检查在下载输入时超时，未验证通过。
+
+配置/数据/状态/缓存分别位于 `~/.config/pi/server/default`、`~/.local/share/pi/pis/default`、`~/.local/state/pi/pis/default`、`~/.cache/pi/pis/default`。不要对 Nix 管理的安装运行上游安装或卸载脚本。
+
 ## zhb-nixos
 
 `hosts/zhb-nixos/user.nix` 为 `zhb` 安装同一个固定版本，并启用 `pi-roam.service`（`systemd --user`）。服务随用户会话启动，只监听 <http://127.0.0.1:8799/>；不会开启 linger、配置反向代理或注册 Radius。它使用用户自己的配置和数据目录，无需 devbox 的 `/var/lib` 配置目录。

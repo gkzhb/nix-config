@@ -27,6 +27,7 @@
   home = {
     username = "bytedance";
     sessionVariables.XDG_CONFIG_HOME = "${config.home.homeDirectory}/.config";
+    packages = [ pkgs.pi-roam ];
 
     # This value determines the Home Manager release that your
     # configuration is compatible with. This helps avoid breakage
@@ -38,6 +39,10 @@
     # changes in each release.
     stateVersion = "25.11";
   };
+
+  # Roam and Pi CLI share the host's Magpie catalog, not login credentials.
+  xdg.configFile."pi/server/default/models.json".source =
+    config.home.file.".pi/agent/models.json".source;
 
   # Let Home Manager install and manage itself.
   programs = {

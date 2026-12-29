@@ -1,10 +1,16 @@
-# Evaluate the real Pi Roam package and both hosts without activation or secrets.
+# Evaluate the real Pi Roam package and all hosts without activation or secrets.
 let
   flake = builtins.getFlake ("path:" + toString ../..);
   inherit (flake.inputs.nixpkgs) lib;
   cfg = flake.systemConfigs.devbox.config.home-manager.users."zhanghaibin.zhb";
   package = flake.packages.x86_64-linux.pi-roam;
   unit = cfg.systemd.user.services.pi-roam;
+  macCfg = flake.darwinConfigurations.gkzhb-MBP.config;
+  macPkgs = flake.darwinConfigurations.gkzhb-MBP.pkgs;
+  macUser = macCfg.home-manager.users.bytedance;
+  macPackage = flake.packages.aarch64-darwin.pi-roam;
+  macAgent = macCfg.launchd.user.agents.pi-roam.serviceConfig;
+  macHome = "/Users/bytedance";
   desktopCfg = flake.nixosConfigurations.zhb-nixos.config;
   desktopUser = desktopCfg.home-manager.users.zhb;
   desktopUnit = desktopUser.systemd.user.services.pi-roam;
@@ -25,6 +31,89 @@ let
     "[::]"
   ];
   checks = {
+    macPackageSupported =
+      lib.meta.availableOn macPkgs.stdenv.hostPlatform macPackage
+      && macPackage.version == package.version
+      && macPackage.postFixup == ""
+      && macPackage.nativeBuildInputs == [ ];
+    macUsesPinnedPackage =
+      builtins.any (p: p.outPath == macPackage.outPath) macUser.home.packages
+      &&
+        macAgent.ProgramArguments == [
+          "${lib.getExe macPackage}"
+          "server"
+          "--pi"
+          "default"
+          "--port"
+          "8798"
+        ];
+    macLaunchdLifecycle =
+      macAgent.RunAtLoad
+      && macAgent.KeepAlive
+      && macAgent.ThrottleInterval == 5
+      && macAgent.Umask == 63
+      && macAgent.WorkingDirectory == macHome
+      && !(macCfg.launchd.daemons ? pi-roam);
+    macUserPaths =
+      macAgent.EnvironmentVariables.HOME == macHome
+      && macAgent.EnvironmentVariables.XDG_CONFIG_HOME == "${macHome}/.config"
+      && macAgent.EnvironmentVariables.XDG_DATA_HOME == "${macHome}/.local/share"
+      && macAgent.StandardOutPath == "${macHome}/Library/Logs/pi-roam.log"
+      && macAgent.StandardErrorPath == "${macHome}/Library/Logs/pi-roam.error.log";
+    macDevelopmentEnvironment =
+      let
+        env = macAgent.EnvironmentVariables;
+        pathEntries = lib.splitString ":" env.PATH;
+      in
+      builtins.head pathEntries == "${macPkgs.nodejs_24}/bin"
+      && builtins.all (path: builtins.elem path pathEntries) [
+        "${macHome}/.local/share/nvm/v24.21.0/bin"
+        "${macHome}/.local/share/pnpm"
+        "${macHome}/.local/share/pnpm/bin"
+        "${macHome}/Library/pnpm"
+        "/opt/homebrew/bin"
+        "/opt/homebrew/sbin"
+        "/opt/homebrew/opt/rustup/bin"
+        "${macHome}/.cargo/bin"
+        "${macHome}/scripts"
+        "/run/current-system/sw/bin"
+      ]
+      && env.PNPM_HOME == "${macHome}/.local/share/pnpm"
+      && env.SHELL == lib.getExe macPkgs.fish
+      && env.LANG == "en_US.UTF-8"
+      && env.LESSCHARSET == "utf-8"
+      && env.EDITOR == "nvim"
+      && env.PAGER == "less"
+      && env.NIX_SSL_CERT_FILE == "/etc/ssl/certs/ca-certificates.crt"
+      && env.SSL_CERT_FILE == env.NIX_SSL_CERT_FILE;
+    macNoImplicitCredentials =
+      builtins.sort builtins.lessThan (builtins.attrNames macAgent.EnvironmentVariables) == [
+        "EDITOR"
+        "HOME"
+        "LANG"
+        "LESSCHARSET"
+        "NIX_SSL_CERT_FILE"
+        "PAGER"
+        "PATH"
+        "PNPM_HOME"
+        "SHELL"
+        "SSL_CERT_FILE"
+        "XDG_CACHE_HOME"
+        "XDG_CONFIG_HOME"
+        "XDG_DATA_HOME"
+        "XDG_STATE_HOME"
+      ];
+    macSharesPiModelProfile =
+      macUser.dotfiles.pi.modelProfile == "magpie"
+      &&
+        macUser.xdg.configFile."pi/server/default/models.json".source
+        == macUser.home.file.".pi/agent/models.json".source
+      && !(macUser.xdg.configFile ? "pi/server/default/pi.json");
+    macOtherServicesIntact = builtins.all (name: builtins.hasAttr name macCfg.launchd.user.agents) [
+      "tuios-web"
+      "godns"
+      "dsh"
+    ];
     desktopHttpsProxy =
       nginx.enable
       && piVhost.listenAddresses == allAddresses

@@ -46,12 +46,14 @@ in
         // lib.optionalAttrs (lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.new-api) {
           inherit (pkgs) new-api;
         }
+        // lib.optionalAttrs (lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.pi-roam) {
+          inherit (pkgs) pi-roam;
+        }
         // lib.optionalAttrs (system == "x86_64-linux") {
           inherit (pkgs)
             browseros-neo
             itsaplan
             speed-test-rs
-            pi-roam
             winc
             ;
           pi-roam-deployment =

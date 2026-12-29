@@ -54,12 +54,22 @@ let
           corePackages
           ++ [ "new-api" ]
           ++ (
+            if
+              builtins.elem system [
+                "x86_64-linux"
+                "aarch64-darwin"
+              ]
+            then
+              [ "pi-roam" ]
+            else
+              [ ]
+          )
+          ++ (
             if system == "x86_64-linux" then
               [
                 "browseros-neo"
                 "itsaplan"
                 "itsaplan-deployment"
-                "pi-roam"
                 "pi-roam-deployment"
                 "speed-test-rs"
                 "winc"

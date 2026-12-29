@@ -60,3 +60,7 @@ postmarketOS 不在 System Manager 上游正式支持的发行版范围内，因
 在 gkzhb-MBP 上使用 nix-darwin ，此仓库被软链到 `/etc/nix-darwin`，使用 `just build-darwin` 来构建 nix-darwin。
 
 构建 nix-darwin 的同时也会更新构建 home-manager。
+
+本机的软件安装和 launchd 服务配置必须通过本仓库的 nix-darwin / 集成 Home Manager 声明，并使用 `just build-darwin gkzhb-MBP` 构建和激活。不要以手工生成或修改 `~/Library/LaunchAgents/*.plist`、`nix eval` 后自行落地 plist、临时 CLI 链接或定向部署替代正常激活；仅构建软件包不等于完成安装和服务部署。服务状态检查和已部署服务的日常重启可以使用 `launchctl`，但配置变更仍走 nix-darwin。
+
+如果构建、sudo 授权或无关配置变更阻碍安全激活，应说明阻塞并等待用户处理，不擅自回退到手工部署。只有用户明确授权例外时才采用其他方式。
