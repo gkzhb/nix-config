@@ -110,10 +110,10 @@ let
         == macUser.home.file.".pi/agent/models.json".source
       && !(macUser.xdg.configFile ? "pi/server/default/pi.json");
     macOtherServicesIntact = builtins.all (name: builtins.hasAttr name macCfg.launchd.user.agents) [
-      "tuios-web"
       "godns"
       "dsh"
     ];
+    macTuiosWebDisabled = !(macCfg.launchd.user.agents ? tuios-web);
     desktopHttpsProxy =
       nginx.enable
       && piVhost.listenAddresses == allAddresses

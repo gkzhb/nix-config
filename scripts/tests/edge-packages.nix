@@ -78,12 +78,12 @@ else if section == "darwin" then
       "tuios"
       "pi-coding-agent"
     ];
-    tuiosPath =
+    tuiosWebDisabled =
       let
-        path = darwin.config.launchd.user.agents.tuios-web.serviceConfig.EnvironmentVariables.PATH;
+        disabled = !(darwin.config.launchd.user.agents ? tuios-web);
       in
-      assert lib.hasPrefix "${darwin.pkgs.edge.tuios}/bin:" path;
-      path;
+      assert disabled;
+      disabled;
   }
 else if section == "home" then
   let
