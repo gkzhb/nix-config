@@ -82,7 +82,7 @@ let
       profile = "magpie";
       provider = "magpie";
       model = "auto/gpt-6.1-sol";
-      worker = "magpie/auto/ds-v4-flash";
+      worker = null;
       scope = [ "magpie/**" ];
     }
     {
@@ -280,7 +280,7 @@ let
         configuredModels = builtins.toJSON {
           general = "${provider}/${model}";
           reviewer = "${provider}/${model}";
-          explorer = worker;
+          explorer = if worker == null then "${provider}/${model}" else worker;
         };
       in
       home.dotfiles.pi.enable

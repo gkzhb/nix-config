@@ -104,7 +104,7 @@ dotfiles.pi = {
 
 | 主机 | `general` / `reviewer` | `explorer` |
 | --- | --- | --- |
-| `gkzhb-MBP` | `magpie/auto/gpt-6.1-sol` | `magpie/auto/ds-v4-flash` |
+| `gkzhb-MBP` | `magpie/auto/gpt-6.1-sol` | `magpie/auto/gpt-6.1-sol`（默认回退） |
 | `devbox` | `byte/gpt-6.1-sol` | `byte/ds-v4-flash` |
 | `zhb-nixos` / `home-nixos` | `newapi/gpt-6.2-sol` | `newapi/ds-v4-flash` |
 

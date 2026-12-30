@@ -15,7 +15,7 @@ REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts/pi-sync-shepherdr.py"
 PROFILES = ("general", "reviewer", "explorer")
 HOSTS = {
-    "magpie": ("magpie/auto/gpt-6.1-sol", "magpie/auto/ds-v4-flash"),
+    "magpie": ("magpie/auto/gpt-6.1-sol", "magpie/auto/gpt-6.1-sol"),
     "byte": ("byte/gpt-6.1-sol", "byte/ds-v4-flash"),
     "newapi": ("newapi/gpt-6.2-sol", "newapi/ds-v4-flash"),
 }
