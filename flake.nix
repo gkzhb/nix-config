@@ -48,6 +48,12 @@
 
     llm-agents.url = "github:numtide/llm-agents.nix";
 
+    deslop-please = {
+      url = "github:deterministic-machines/deslop-please/v0.3.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     deepseek-harness.url = "github:moraxyc/deepseek-harness.nix";
 
     magpie-releases = {

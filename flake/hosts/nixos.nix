@@ -50,6 +50,11 @@ in
         comfyui-nix.nixosModules.default
         inputs.pico-connect-linux.nixosModules.default
         ../../hosts/zhb-nixos/configuration.nix
+        ({ pkgs, ... }: {
+          environment.systemPackages = [
+            inputs.deslop-please.packages.${pkgs.stdenv.hostPlatform.system}.default
+          ];
+        })
         (
           {
             config,
