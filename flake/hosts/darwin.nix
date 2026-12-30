@@ -19,6 +19,11 @@ in
           ];
         }
         ../../hosts/gkzhb-mbp/configuration.nix
+        ({ pkgs, ... }: {
+          environment.systemPackages = [
+            inputs.deslop-please.packages.${pkgs.stdenv.hostPlatform.system}.default
+          ];
+        })
         sops-nix.darwinModules.sops
         home-manager.darwinModules.home-manager
         {
