@@ -4,7 +4,7 @@
 
 本机使用同一个固定发布版本，`packages/pi-roam.nix` 为 Apple Silicon 选择官方 Darwin Node/esbuild，不执行 Linux ELF 修补。`hosts/gkzhb-mbp/user.nix` 安装 CLI，并让 Roam 与 Pi CLI 共用本机的 **Magpie** 模型目录；不复制 `auth.json`，也不修改 CLI 默认模型。
 
-本机的 default Pi 通过 Home Manager 加载 npm 发布的 `@gkzhb/pi-roam-session-titles` 和 `@gkzhb/pi-roam-ntfy`（均锁定 `0.1.0`）。用 `pi-roam plugin list` 查看 `gkzhb.sessiontitles`、`gkzhb.ntfy` 的加载状态，不需要再用 npm 安装。为避免无意转发会话内容，Roam 只读取 `$HOME/.config/pi/server/default/ntfy.json`，不回退到 Pi CLI 的 ntfy 凭据；未配置时不推送。如需启用推送，使用 sops-nix 在运行时提供这份配置，不要把 token 或私有 topic 写入仓库或 Nix store。
+本机的 default Pi 通过 Home Manager 加载 npm 发布的 `@gkzhb/pi-roam-session-titles` 和 `@gkzhb/pi-roam-ntfy`（均锁定 `0.1.0`）。用 `pi-roam plugin list` 查看 `gkzhb.sessiontitles`、`gkzhb.ntfy` 的加载状态，不需要再用 npm 安装。Roam 和 Pi Agent 共用由 sops-nix 在运行时解密的 `/run/secrets/common-ntfy`：Roam 通过 `PI_ROAM_NTFY_CONFIG` 直接读取，Pi Agent 通过 Home Manager 管理的 `~/.pi/agent/ntfy.json` 链接读取。只维护 `secrets/common.yaml` 中同一份加密 JSON，明文不会进入 Nix store。Roam 主对话结束时，通知会包含最终回复的前 300 个字符。
 
 `hosts/gkzhb-mbp/services.nix` 声明 `org.nixos.pi-roam` launchd 用户服务，前台运行 `pi-roam server --pi default --port 8798`，随用户登录启动、退出后自动重启。只监听 <http://127.0.0.1:8798/>；没有配置公网入口、Radius 或系统级 daemon。它与当前 Unix 用户共享文件权限，不是隔离沙箱。
 

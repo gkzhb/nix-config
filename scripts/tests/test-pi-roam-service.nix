@@ -94,9 +94,9 @@ let
       in
       hasPlugin "gkzhb.sessiontitles" "pi-roam-session-titles-0.1.0"
       && hasPlugin "gkzhb.ntfy" "pi-roam-ntfy-0.1.0"
-      &&
-        macAgent.EnvironmentVariables.PI_ROAM_NTFY_CONFIG
-        == "${macHome}/.config/pi/server/default/ntfy.json";
+      && macUser.dotfiles.pi.ntfy.enable
+      && macAgent.EnvironmentVariables.PI_ROAM_NTFY_CONFIG == macUser.dotfiles.pi.ntfy.secretPath
+      && macAgent.EnvironmentVariables.PI_ROAM_NTFY_CONFIG == macCfg.sops.secrets.common-ntfy.path;
     macNoImplicitCredentials =
       builtins.sort builtins.lessThan (builtins.attrNames macAgent.EnvironmentVariables) == [
         "EDITOR"
