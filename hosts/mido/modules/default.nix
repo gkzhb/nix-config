@@ -8,6 +8,8 @@ let
   servicePath = "PATH=/home/user/.local/share/pnpm/bin:/home/user/.local/bin:/home/user/.bun/bin:/home/user/go/bin:/home/user/scripts:/run/current-system/sw/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 in
 {
+  imports = [ ./remote-builder.nix ];
+
   config = {
     # postmarketOS is Alpine-derived, so it is outside system-manager's
     # supported distro set. This host has systemd as PID 1, which is required
@@ -36,9 +38,8 @@ in
       };
     };
 
-    # The apk-provided nix-daemon and /etc/nix/nix.conf remain host-managed.
-    # Do not set nix.* here: system-manager would otherwise take ownership of
-    # host Nix configuration files.
+    # System Manager renders /etc/nix/nix.conf. The nix-daemon service and
+    # executable remain managed by postmarketOS/apk.
 
     environment.systemPackages = with pkgs; [
       # Start with small, cache-friendly CLI tools. Add all globally exposed

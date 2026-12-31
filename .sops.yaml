@@ -4,7 +4,13 @@ keys:
   - &gkzhb_mbp age1998ry47e29yttk370hv7srcs3cum3axwlnankj7nsr6h9jyhndnqqtts47
   - &gkzhb_vps age1usalx2t4kxrfww352tfph6nvt3vgpmlugcf2n4ra497xurm0ja7qs06grm
   - &devbox age19j3qcjsflalh0dc0yx878h4v4nxnhd5x25nfq668a95yafxz35rsvxknjf
+  # Derived from mido's existing ED25519 SSH host key; only for its builder key.
+  - &mido_builder age1lfrgtg6g78wnv4j7tc6h7cczx2tjetusgysnl2qx5vjrkd06gy5q4qkf8s
 creation_rules:
+  - path_regex: ^secrets/mido-builder\.json$
+    key_groups:
+      - age:
+          - *mido_builder
   # Shared user credentials: only this file is readable by every host key.
   - path_regex: ^secrets/common\.yaml$
     key_groups:
