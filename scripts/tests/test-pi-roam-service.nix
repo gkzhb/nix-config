@@ -86,6 +86,17 @@ let
       && env.PAGER == "less"
       && env.NIX_SSL_CERT_FILE == "/etc/ssl/certs/ca-certificates.crt"
       && env.SSL_CERT_FILE == env.NIX_SSL_CERT_FILE;
+    macRoamPlugins =
+      let
+        hasPlugin =
+          id: name:
+          lib.hasSuffix "-${name}" (toString macUser.xdg.configFile."pi/server/default/plugins/${id}".source);
+      in
+      hasPlugin "gkzhb.sessiontitles" "pi-roam-session-titles-0.1.0"
+      && hasPlugin "gkzhb.ntfy" "pi-roam-ntfy-0.1.0"
+      &&
+        macAgent.EnvironmentVariables.PI_ROAM_NTFY_CONFIG
+        == "${macHome}/.config/pi/server/default/ntfy.json";
     macNoImplicitCredentials =
       builtins.sort builtins.lessThan (builtins.attrNames macAgent.EnvironmentVariables) == [
         "EDITOR"
@@ -95,6 +106,7 @@ let
         "NIX_SSL_CERT_FILE"
         "PAGER"
         "PATH"
+        "PI_ROAM_NTFY_CONFIG"
         "PNPM_HOME"
         "SHELL"
         "SSL_CERT_FILE"
@@ -176,7 +188,7 @@ let
         desktopUser.xdg.configFile."pi/server/default/models.json".source
         == desktopUser.home.file.".pi/agent/models.json".source;
     desktopRestart = desktopUnit.Service.Restart == "always" && desktopUnit.Service.UMask == "0077";
-    pinnedRelease = package.version == "1.10.0-build.${package.release.build}";
+    pinnedRelease = package.version == "1.12.0-build.${package.release.build}";
     pinnedSources = builtins.all (p: builtins.stringLength p.sha256 == 64) (
       [
         package.release.pieces.pi-roam

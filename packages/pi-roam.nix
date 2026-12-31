@@ -26,7 +26,7 @@ let
 in
 stdenvNoCC.mkDerivation {
   pname = "pi-roam";
-  version = "1.10.0-build.${release.build}";
+  version = release.piEnv;
   dontUnpack = true;
   nativeBuildInputs = lib.optionals stdenvNoCC.hostPlatform.isLinux [ autoPatchelfHook ];
   buildInputs = lib.optionals stdenvNoCC.hostPlatform.isLinux [

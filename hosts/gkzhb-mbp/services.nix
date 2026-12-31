@@ -61,6 +61,8 @@ in
           NIX_SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
           SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
           XDG_CONFIG_HOME = "${home}/.config";
+          # Opt in separately: don't let the Roam worker use Pi CLI's ntfy credentials.
+          PI_ROAM_NTFY_CONFIG = "${home}/.config/pi/server/default/ntfy.json";
           XDG_DATA_HOME = "${home}/.local/share";
           XDG_STATE_HOME = "${home}/.local/state";
           XDG_CACHE_HOME = "${home}/.cache";
