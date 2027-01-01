@@ -638,15 +638,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1798556056,
-        "narHash": "sha256-lKmzfJsiz5YXvAoCfwzPDOI3Kd8HuNTS++yce9It7wA=",
-        "owner": "xkeyC",
+        "lastModified": 1798792470,
+        "narHash": "sha256-Y9rfcIyAjPmMVa/oZ23SLwIu3YLJrFCVf7ML9YL3Jto=",
+        "owner": "gkzhb",
         "repo": "pico-connect-linux",
-        "rev": "0bc4cdddd616cf2c8f59e8629a7af9b4191977c3",
+        "rev": "5b991fb837fac0ea68411777744ceb89043fe82a",
         "type": "github"
       },
       "original": {
-        "owner": "xkeyC",
+        "owner": "gkzhb",
+        "ref": "fix/aadt-zero-alpha-periphery",
         "repo": "pico-connect-linux",
         "type": "github"
       }

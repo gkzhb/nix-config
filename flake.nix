@@ -31,7 +31,8 @@
     };
 
     pico-connect-linux = {
-      url = "github:xkeyC/pico-connect-linux";
+      # Use our SteamVR AADT black-periphery fix pending upstream PR #47.
+      url = "github:gkzhb/pico-connect-linux/fix/aadt-zero-alpha-periphery";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
