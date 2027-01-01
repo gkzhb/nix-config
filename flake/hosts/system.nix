@@ -19,6 +19,7 @@ in
       ];
       modules = [
         { nixpkgs.overlays = [ llm-agents-overlay ]; }
+        sops-nix.nixosModules.sops
         ../../modules/system-manager/garbage-collection.nix
         ../../hosts/mido/modules/default.nix
       ];

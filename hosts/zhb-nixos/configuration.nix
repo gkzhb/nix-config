@@ -18,6 +18,7 @@ in
   imports = [
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
+    ./mido-builder.nix
     ./telegraf.nix
     (import ../../modules/sops/common-user-secrets.nix { user = "zhb"; })
   ];
