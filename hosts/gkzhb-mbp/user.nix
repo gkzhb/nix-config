@@ -4,7 +4,16 @@
   darwinConfig,
   ...
 }:
-
+let
+  # Both npm archives are ready-to-load source trees; Roam supplies their peers.
+  roamPlugin =
+    name: version: hash:
+    pkgs.fetchzip {
+      name = "${name}-${version}";
+      url = "https://registry.npmjs.org/@gkzhb/${name}/-/${name}-${version}.tgz";
+      inherit hash;
+    };
+in
 {
   imports = [ ../../modules/home-manager/dotfiles.nix ];
 
@@ -40,9 +49,19 @@
     stateVersion = "25.11";
   };
 
-  # Roam and Pi CLI share the host's Magpie catalog, not login credentials.
-  xdg.configFile."pi/server/default/models.json".source =
-    config.home.file.".pi/agent/models.json".source;
+  xdg.configFile = {
+    # Roam and Pi CLI share the host's Magpie catalog, not login credentials.
+    "pi/server/default/models.json".source = config.home.file.".pi/agent/models.json".source;
+
+    # Link each whole directory. Roam follows directory links, but expects the
+    # manifest and facet files to live inside the plugin's resolved directory.
+    "pi/server/default/plugins/gkzhb.sessiontitles".source =
+      roamPlugin "pi-roam-session-titles" "0.1.0"
+        "sha256-KeQh4cQfCqwukh50zJZD/o13kYUZBGvsDJQIdiggg8Y=";
+    "pi/server/default/plugins/gkzhb.ntfy".source =
+      roamPlugin "pi-roam-ntfy" "0.1.0"
+        "sha256-xFYXSEGJA+JEbjg9J1aMClTcAEMN7OaA1EzHkkMVV0A=";
+  };
 
   # Let Home Manager install and manage itself.
   programs = {

@@ -14,6 +14,13 @@
     mode = "0400";
   };
 
+  # Keep the nix.buildMachines-generated content, but allow root to edit the
+  # local copy between switches. Each switch reinstalls the declared contents.
+  environment.etc."nix/machines" = {
+    mode = "0644";
+    replaceExisting = true;
+  };
+
   nix = {
     distributedBuilds = true;
     settings = {

@@ -4,6 +4,8 @@
 
 本机使用同一个固定发布版本，`packages/pi-roam.nix` 为 Apple Silicon 选择官方 Darwin Node/esbuild，不执行 Linux ELF 修补。`hosts/gkzhb-mbp/user.nix` 安装 CLI，并让 Roam 与 Pi CLI 共用本机的 **Magpie** 模型目录；不复制 `auth.json`，也不修改 CLI 默认模型。
 
+本机的 default Pi 通过 Home Manager 加载 npm 发布的 `@gkzhb/pi-roam-session-titles` 和 `@gkzhb/pi-roam-ntfy`（均锁定 `0.1.0`）。用 `pi-roam plugin list` 查看 `gkzhb.sessiontitles`、`gkzhb.ntfy` 的加载状态，不需要再用 npm 安装。Roam 和 Pi Agent 共用由 sops-nix 在运行时解密的 `/run/secrets/common-ntfy`：Roam 通过 `PI_ROAM_NTFY_CONFIG` 直接读取，Pi Agent 通过 Home Manager 管理的 `~/.pi/agent/ntfy.json` 链接读取。只维护 `secrets/common.yaml` 中同一份加密 JSON，明文不会进入 Nix store。Roam 主对话结束时，通知会包含最终回复的前 300 个字符。
+
 `hosts/gkzhb-mbp/services.nix` 声明 `org.nixos.pi-roam` launchd 用户服务，前台运行 `pi-roam server --pi default --port 8798`，随用户登录启动、退出后自动重启。只监听 <http://127.0.0.1:8798/>；没有配置公网入口、Radius 或系统级 daemon。它与当前 Unix 用户共享文件权限，不是隔离沙箱。
 
 launchd 服务显式声明工具环境，不自动继承交互式 fish。工具 PATH 优先 Nix 管理的 Node 24，随后包含用户 / 系统 Nix profile、现有 NVM `v24.21.0/bin`（用于 `bytedcli` 等全局 CLI）、pnpm、Homebrew、Rustup/Cargo、Bun/Go、用户 scripts 与 Emacs 路径。升级 NVM 全局 CLI 安装目录时需同步该路径；不要让 Homebrew 的其他 Node 大版本抢先。`PNPM_HOME` 与 fish 配置一致，并声明 fish、`en_US.UTF-8`、`LESSCHARSET`、`EDITOR=nvim`、`PAGER=less` 和现有 CA 证书路径。
@@ -101,7 +103,7 @@ curl --noproxy '*' -I https://pi.zhb.h.gkzhb.top/ # 签发且登记域名后应�
 - `hosts/devbox/pi-roam.nix`：Home Manager 用户服务和只包含该服务的部署输出。
 - `scripts/deploy-pi-roam.sh`：仅部署这一个用户服务，不执行整机 switch，不注册 Radius，不覆盖不相关的手写 unit/CLI。
 
-固定版本：Roam `1.10.0`，build `202612211633`，Node `26.15.1`，upstream commit `dadd95045c6902b9c05c4f19a0e35bd7c788c553`。
+固定版本：Roam `1.12.0`，build `202612251826`，Node `26.15.1`，upstream commit `145f6b3a1f9239e82e587ad60a17290227ae1b55`。
 
 服务用前台命令运行：
 

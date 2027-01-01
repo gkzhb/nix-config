@@ -61,6 +61,8 @@ in
           NIX_SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
           SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
           XDG_CONFIG_HOME = "${home}/.config";
+          # Share the same runtime SOPS JSON that Home Manager links for Pi Agent.
+          PI_ROAM_NTFY_CONFIG = config.sops.secrets.common-ntfy.path;
           XDG_DATA_HOME = "${home}/.local/share";
           XDG_STATE_HOME = "${home}/.local/state";
           XDG_CACHE_HOME = "${home}/.cache";
